@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Number Mastermind</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=Bebas+Neue&family=Special+Elite&family=Abril+Fatface&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+:root{--navy:#00253f;--star:#141f57;--ink:#231f20;--panel:#dde6e6;--tan:#ecc99a;--blue:#52a4cc;
+color-scheme:dark;box-sizing:border-box}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:linear-gradient(#010406 0,#00202f 28%,var(--navy) 45%) fixed;color:#fff;font-family:'Source Sans 3',system-ui,sans-serif}
+body{min-height:100vh;position:relative;overflow-x:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+#stars svg{position:absolute;fill:var(--star);stroke:var(--star);stroke-width:26;stroke-linejoin:round}
+#decor{position:fixed;inset:0;z-index:1;pointer-events:none}
+#decor>*{position:absolute}
+main{position:relative;z-index:2;max-width:620px;margin:0 auto;padding:34px 20px 240px;display:flex;flex-direction:column;gap:16px}
+.center{text-align:center;align-items:center}
+.serif{font-family:'Fraunces',Georgia,serif;font-weight:900;font-size:clamp(42px,12vw,84px);line-height:1.05;margin:60px 0 6px;letter-spacing:-1px}
+.tag{font-size:18px;opacity:.85;margin:0 0 12px}
+.link{font:700 clamp(30px,8vw,48px)/1.2 'Source Sans 3',sans-serif;color:#fff;background:none;border:0;cursor:pointer;padding:4px 10px}
+.link:hover,.link:focus-visible{text-decoration:underline;text-decoration-color:var(--tan);text-underline-offset:8px;outline:none}
+h2.how{font:700 clamp(40px,11vw,76px)/1 'Source Sans 3',sans-serif;margin:8px 0 0}
+ol.steps{font-size:clamp(20px,5vw,30px);line-height:1.35;margin:0;padding-left:34px;font-weight:300}
+ol.steps li{margin-bottom:6px}
+.bebas{font-family:'Bebas Neue',Impact,sans-serif;letter-spacing:1px}
+.att{font-size:clamp(30px,8vw,44px);color:#d9d4cf;-webkit-text-stroke:1px #000;paint-order:stroke fill;text-shadow:2px 2px 0 #0008}
+.legend{display:grid;gap:8px}
+.legend div{display:flex;align-items:center;gap:20px;font-size:clamp(22px,5.5vw,34px);color:#d9d4cf;text-shadow:2px 2px 0 #0008}
+.legend svg{width:68px;flex:none}
+.legend span.dash{width:22px;height:2px;background:#d9d4cf;display:inline-block}
+.panel{position:relative;color:var(--ink);margin-top:40px;padding:62px 38px 44px;text-align:center;isolation:isolate}
+.panel::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(180deg,#e6eded 0 5px,#d4dede 5px 8px,#e0e9e9 8px 12px);filter:url(#rough);border-radius:6px}
+.panel .pcat{position:absolute;top:-92px;right:-14px;width:190px;pointer-events:none}
+.ransom{font-size:clamp(28px,7vw,42px);line-height:1.3;margin:6px 0 10px;letter-spacing:2px}
+.ransom span{display:inline-block;padding:0 3px;margin:0 1px}
+.lab{font-size:clamp(22px,5vw,30px)}
+.inrow{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin:6px 0}
+#guess{font:400 clamp(26px,7vw,36px)/1 'Bebas Neue',Impact,sans-serif;letter-spacing:12px;width:5.2em;text-align:center;background:#fff8;border:0;border-bottom:3px solid var(--ink);color:var(--ink);padding:6px 6px 4px 18px}
+#guess:focus{outline:3px solid #52a4cc88}
+.btn{font:400 24px 'Bebas Neue',Impact,sans-serif;letter-spacing:1px;background:var(--ink);color:#fff;border:0;border-radius:4px;padding:8px 20px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.btn:hover:not(:disabled),.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:default}
+.msg{min-height:26px;font-size:18px;font-weight:600;color:#5a1a1a}
+.msg.ok{color:#14522b}
+.hist{margin-top:12px}
+.hist h3{margin:0 0 6px;font-size:clamp(22px,5vw,30px)}
+.row{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0;flex-wrap:wrap}
+.row b{font:400 30px 'Bebas Neue';letter-spacing:6px;min-width:100px}
+.row .faces{display:flex;gap:4px}.row .faces svg{width:34px}
+.row small{font-size:15px;font-weight:600}
+.big{font-size:clamp(60px,17vw,110px);line-height:1;margin:0}
+.again{font:400 clamp(24px,6vw,34px) 'Source Sans 3',sans-serif;letter-spacing:3px;background:none;border:0;cursor:pointer;color:var(--ink);margin-top:4px}
+.again:hover,.again:focus-visible{text-decoration:underline;outline:none}
+.detail{font-size:18px;margin:8px 0 0;line-height:1.5}
+.shake{animation:shake .35s infinite}
+@keyframes shake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-3px) rotate(-1.5deg)}75%{transform:translateX(3px) rotate(1.5deg)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+@media(max-width:560px){.panel{padding:58px 18px 36px}.panel .pcat{width:140px;top:-68px}#guess{letter-spacing:8px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.12" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="26"/></filter></svg>
+<div id="stars"></div><div id="decor"></div>
+<main id="app"></main>
+
+<script>
+// ===== SETTINGS (from the student's BLOCK A) =====
+const GAME_TITLE = "Number Mastermind";
+const DIGITS = 4, MAX_ATTEMPTS = 10, HINTS_ALLOWED = 5;
+const INSTRUCTIONS = ["Welcome!", "A secret code is preventing you from leaving.", "Crack it using the clues I give you."];
+const LABEL_EXACT = "Correct digit and location.";
+const LABEL_CLOSE = "Correct digit; wrong location.";
+const LABEL_WRONG = "Incorrect digit.";
+const WIN_MESSAGE = "CONGRATULATIONS! You cracked the code!";
+const LOSE_MESSAGE = "You ran out of attempts.";
+const GOODBYE_MESSAGE = "Thanks for playing!";
+
+// ===== GAME LOGIC (from the student's functions) =====
+const makeSecret = n => Array.from({length:n}, () => "0123456789"[Math.floor(Math.random()*10)]).join("");
+function evaluate(guess, secret){            // same two-pass check as check_guess()
+  const st = Array(secret.length).fill("wrong"), left = [];
+  for (let i=0;i<secret.length;i++){ if (guess[i]===secret[i]) st[i]="exact"; else left.push(secret[i]); }
+  for (let i=0;i<secret.length;i++){ if (st[i]==="exact") continue; const k=left.indexOf(guess[i]); if (k>-1){ st[i]="close"; left.splice(k,1); } }
+  return st;
+}
+const giveHint = secret => { const p = Math.floor(Math.random()*secret.length); return `Hint: digit ${p+1} of the code is ${secret[p]}.`; };
+const calculateScore = (digits, attempts) => Math.max(10, digits*100 - attempts*20);
+
+let G = {total:0, secret:"", attempts:0, hints:HINTS_ALLOWED, history:[], over:false};
+const app = document.getElementById("app"), decor = document.getElementById("decor");
+
+// ===== ART =====
+(function stars(){
+  const pos = [[72,-3,260],[-6,26,200],[8,66,220],[88,50,170],[40,92,150],[60,16,110]], d="M50 4L61 36 96 38 68 60 78 94 50 74 22 94 32 60 4 38 39 36Z";
+  document.getElementById("stars").innerHTML = pos.map(([x,y,s],i)=>`<svg viewBox="0 0 100 100" style="left:${x}%;top:${y}%;width:${s}px;transform:rotate(${i*23-20}deg)"><path d="${d}"/></svg>`).join("");
+})();
+const eyes = (t) => ({
+  wide:`<g fill="none" stroke="#ecc99a" stroke-width="4"><circle cx="82" cy="88" r="12"/><circle cx="118" cy="88" r="12"/></g><circle cx="85" cy="85" r="4.5" fill="#fff"/><circle cx="121" cy="85" r="4.5" fill="#fff"/>`,
+  cry:`<g fill="none" stroke="#ecc99a" stroke-width="4"><circle cx="82" cy="88" r="12"/><circle cx="118" cy="88" r="12"/></g><circle cx="86" cy="84" r="4.5" fill="#fff"/><circle cx="122" cy="84" r="4.5" fill="#fff"/><path d="M72 96q-8 18-1 30 9-10 6-30zM127 98q-8 18-1 30 9-10 6-30z" fill="#52a4cc"/>`,
+  groom:`<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M72 86q10-8 20 0M108 86q10-8 20 0M78 104q22 14 44 0"/><path d="M60 94l-26-5M60 100l-26 6M140 94l26-5M140 100l26 6"/></g><ellipse cx="100" cy="112" rx="7" ry="9" fill="#d9a0a0"/>`
+}[t]);
+function catSit(t, extra=""){
+  return `<svg viewBox="0 0 200 220" aria-hidden="true"><path d="M138 205c52 0 56-44 34-58" fill="none" stroke="#000" stroke-width="15" stroke-linecap="round"/>
+  <path d="M56 220c0-60 20-96 44-96s44 36 44 96z"/><circle cx="100" cy="88" r="46"/><path d="M58 62l6-46 34 30zM142 62l-6-46-34 30z"/>${eyes(t)}${extra}</svg>`;
+}
+const butterfly = `<g transform="translate(112 28) rotate(-20)"><ellipse cx="-14" cy="0" rx="16" ry="9" fill="#ddd" stroke="#555" stroke-width="2"/><ellipse cx="14" cy="0" rx="16" ry="9" fill="#ddd" stroke="#555" stroke-width="2"/><rect x="-2" y="-8" width="4" height="16" fill="#222"/></g>`;
+const question = `<text x="150" y="40" font-family="Abril Fatface,serif" font-size="70" fill="#f4f4ee" stroke="#222" stroke-width="3" paint-order="stroke" transform="rotate(14 150 40)">?</text>`;
+function catLoaf(kind){ // lying / curled cats
+  const face = kind==="curl"
+    ? `<path d="M66 108q12-8 24 0M80 98q-12 2-20 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`
+    : `<g fill="none" stroke="#fff" stroke-width="3.5"><circle cx="54" cy="96" r="9"/><circle cx="82" cy="104" r="9"/></g>`;
+  return `<svg viewBox="0 0 220 170" aria-hidden="true"><path d="M170 120c40-4 44-62 12-62" fill="none" stroke="#000" stroke-width="16" stroke-linecap="round"/>
+   <ellipse cx="124" cy="118" rx="82" ry="44"/><circle cx="66" cy="94" r="38"/><path d="M36 76l-2-40 28 24zM90 62l16-30 6 38z"/>${face}</svg>`;
+}
+function face(kind){
+  const e = {
+    exact:`<g fill="none" stroke="#ecc99a" stroke-width="3.5"><circle cx="26" cy="33" r="9"/><circle cx="54" cy="33" r="9"/></g><circle cx="28" cy="30" r="3.5" fill="#fff"/><circle cx="56" cy="30" r="3.5" fill="#fff"/>`,
+    close:`<g fill="none" stroke="#ecc99a" stroke-width="3.5" stroke-linecap="round"><path d="M17 33a9 9 0 0 0 18 0M45 33a9 9 0 0 0 18 0"/></g><circle cx="26" cy="34" r="2.5" fill="#fff"/><circle cx="54" cy="34" r="2.5" fill="#fff"/>`,
+    wrong:`<g fill="none" stroke="#ecc99a" stroke-width="3.5"><circle cx="26" cy="33" r="9"/><circle cx="54" cy="33" r="9"/></g><circle cx="28" cy="30" r="3.5" fill="#fff"/><circle cx="56" cy="30" r="3.5" fill="#fff"/><path d="M64 44q4 6 0 9-4-3 0-9z" fill="#fff"/>`
+  }[kind];
+  return `<svg viewBox="0 0 80 60" role="img" aria-label="${kind}"><path d="M5 54C3 28 12 14 26 12L30 2 40 11 50 2 54 12C68 14 77 28 75 54z"/>${e}</svg>`;
+}
+const D = (cls, html) => `<div class="${cls}">${html}</div>`;
+function setDecor(html){ decor.innerHTML = html; }
+
+function ransom(text){
+  const fonts = ["Special Elite","Abril Fatface","Bebas Neue","Fraunces","Special Elite"];
+  return [...text].map((c,i)=>{
+    if (c===" ") return `<span style="padding:0 .25em"></span>`;
+    const inv = i%3===0, f = fonts[i%fonts.length];
+    return `<span style="font-family:'${f}',serif;background:${inv?'#111':(i%4===1?'#ece6dc':'transparent')};color:${inv?'#fff':'#111'};transform:rotate(${(i*7%9)-4}deg);font-size:${1+((i*5)%4)*.06}em">${c}</span>`;
+  }).join("");
+}
+const esc = t => String(t).replace(/[&<>"]/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+
+// ===== SCREENS =====
+function title(msg){
+  setDecor(D("", catSit("wide", butterfly)).replace('class=""','style="right:-10px;bottom:-14px;width:min(46vw,300px)"'));
+  app.className = "center";
+  app.innerHTML = `<h1 class="serif">${GAME_TITLE}</h1>
+    <p class="tag">${msg ? esc(msg) : esc(INSTRUCTIONS[1])}</p>
+    <button class="link" id="play">Play now:</button>
+    <button class="link" id="how">Instructions:</button>`;
+  document.getElementById("play").onclick = newGame;
+  document.getElementById("how").onclick = how;
+}
+
+function how(){
+  setDecor(D("", catSit("wide", question)).replace('class=""','style="right:-6px;bottom:-14px;width:min(46vw,300px)"'));
+  app.className = "";
+  app.innerHTML = `<h2 class="how">How to play?</h2><ol class="steps">
+    <li>A hidden number with ${DIGITS} digits will be chosen. These digits can repeat.</li>
+    <li>Guess a random ${DIGITS} digit number.</li>
+    <li>The game will tell you what digits are correct, if they're in the right location or if they're completely wrong.</li>
+    <li>Guess again - repeat, until you run out of guesses or guess the number.</li></ol>
+    <div><button class="link" id="play" style="font-size:30px;padding-left:0">Play now:</button> <button class="link" id="back" style="font-size:30px">Back</button></div>`;
+  document.getElementById("play").onclick = newGame;
+  document.getElementById("back").onclick = () => title();
+}
+
+function newGame(){
+  G = {...G, secret:makeSecret(DIGITS), attempts:0, hints:HINTS_ALLOWED, history:[], over:false};
+  game("");
+}
+
+function game(msg, ok){
+  const left = MAX_ATTEMPTS - G.attempts;
+  setDecor(D("", catLoaf("lie")).replace('class=""','style="right:-4px;bottom:-6px;width:min(42vw,260px);transform:rotate(180deg) scaleX(-1)"'));
+  app.className = "";
+  app.innerHTML = `<div class="bebas att">Attempts remaining: ${left}</div>
+    <div class="legend bebas">
+      <div>${face("exact")}<span class="dash"></span>${LABEL_EXACT}</div>
+      <div>${face("close")}<span class="dash"></span>${LABEL_CLOSE}</div>
+      <div>${face("wrong")}<span class="dash"></span>${LABEL_WRONG}</div></div>
+    <section class="panel">
+      <div class="pcat">${catLoaf("curl")}</div>
+      <div class="ransom" aria-label="Guess the code:">${ransom("Guess the code:")}</div>
+      <div class="lab bebas">Enter guess here:</div>
+      <div class="inrow"><input id="guess" inputmode="numeric" maxlength="${DIGITS}" placeholder="····" autocomplete="off" aria-label="Your guess"><button class="btn" id="go">Guess</button><button class="btn alt" id="hint" ${G.hints<1?"disabled":""}>Hint (${G.hints})</button></div>
+      <div class="msg ${ok?'ok':''}" id="msg">${esc(msg)}</div>
+      <div class="hist"><h3 class="bebas">Your previous guesses:</h3>
+        ${G.history.slice().reverse().map(h=>`<div class="row"><b>${h.guess}</b><span class="faces">${h.st.map(face).join("")}</span><small>${h.ex} exact, ${h.cl} close</small></div>`).join("") || "<small>None yet.</small>"}
+      </div></section>`;
+  const inp = document.getElementById("guess"); inp.focus();
+  document.getElementById("go").onclick = submit;
+  document.getElementById("hint").onclick = hint;
+  inp.onkeydown = e => { if (e.key==="Enter") submit(); };
+}
+
+function hint(){
+  if (G.hints<1) return;
+  G.hints--; game(giveHint(G.secret), true);   // a hint does not use up an attempt
+}
+
+function submit(){
+  const raw = document.getElementById("guess").value.trim();
+  if (raw.toLowerCase()==="h") return G.hints>0 ? hint() : game("You have no hints left.");
+  if (raw.length !== DIGITS) return game(`You must enter exactly ${DIGITS} digits.`);
+  if (!/^\d+$/.test(raw)) return game("Please enter numbers only.");
+  G.attempts++;
+  const st = evaluate(raw, G.secret), ex = st.filter(s=>s==="exact").length, cl = st.filter(s=>s==="close").length;
+  G.history.push({guess:raw, st, ex, cl});
+  if (raw === G.secret){ G.points = calculateScore(DIGITS, G.attempts); G.total += G.points; return end(true); }
+  const left = MAX_ATTEMPTS - G.attempts;
+  if (left <= 0) return end(false);
+  game(left===1 ? "WARNING: this is your last attempt!" : `${ex} exact, ${cl} close. Attempts left: ${left}`);
+}
+
+function end(won){
+  app.className = "";
+  if (won){
+    setDecor(D("", catSit("groom")).replace('class=""','style="left:-8px;bottom:-14px;width:min(44vw,280px)"'));
+    app.innerHTML = `<section class="panel" style="margin-top:110px"><div class="pcat" style="top:-84px;right:0;width:230px">${catLoaf("lie")}</div>
+      <h2 class="bebas big">You won!</h2><button class="again" id="again">Try again? . . .</button>
+      <p class="detail"><b>${WIN_MESSAGE}</b><br>Attempts used: ${G.attempts}. You earned ${G.points} points.<br>Total score: ${G.total}</p>
+      <button class="btn alt" id="no" style="margin-top:8px">No thanks</button></section>`;
+  } else {
+    setDecor(D("shake", catSit("cry")).replace('class="shake"','class="shake" style="left:-30px;bottom:-30px;width:min(46vw,300px);transform-origin:bottom"'));
+    app.innerHTML = `<section class="panel" style="margin-top:110px"><div class="pcat" style="top:-92px;right:-6px;width:200px">${catSit("cry").replace('viewBox="0 0 200 220"','viewBox="30 10 150 150"')}</div>
+      <h2 class="bebas big">You lost.</h2><button class="again" id="again">Try again? . . .</button>
+      <p class="detail">${LOSE_MESSAGE}<br>The secret code was: <b style="font-family:'Bebas Neue';font-size:1.5em;letter-spacing:5px">${G.secret}</b></p>
+      <button class="btn alt" id="no" style="margin-top:8px">No thanks</button></section>`;
+  }
+  document.getElementById("again").onclick = newGame;
+  document.getElementById("no").onclick = () => title(GOODBYE_MESSAGE);
+}
+
+title();
+</script>
+</body>
+</html>

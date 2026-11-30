@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON RUNNER — Platform Arcade</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap');
+:root{--cyan:#35f4ff;--pink:#ff3d91;--lime:#b7ff4a;--gold:#ffd45a;--ink:#080b18}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% 0%,#17234a 0%,#0b1022 48%,#050711 100%);color:#f4f7ff;font-family:Rajdhani,Arial,sans-serif}
+body{display:grid;place-items:center;padding:24px;overflow-x:hidden}
+.shell{width:min(100%,1040px);position:relative}
+.topline{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:0 4px 14px}
+.brand{font:800 clamp(22px,4vw,38px) Orbitron,sans-serif;letter-spacing:.11em;color:#fff;text-shadow:0 0 18px #35f4ff88}
+.brand span{color:var(--cyan)}
+.tag{font:600 11px Orbitron,sans-serif;letter-spacing:.2em;color:#8ea4d2;text-align:right}
+.game-frame{position:relative;padding:10px;border:1px solid #5cefff55;border-radius:18px;background:linear-gradient(145deg,#18294b,#090e20 55%,#151a36);box-shadow:0 0 0 1px #ffffff0b inset,0 22px 70px #0009,0 0 45px #25dfff20}
+.game-frame:before{content:"";position:absolute;inset:4px;border-radius:13px;border:1px solid #ffffff0d;pointer-events:none}
+.screen-wrap{position:relative;overflow:hidden;border-radius:10px;background:#080d1d;line-height:0}
+canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;image-rendering:pixelated;outline:none}
+.scanlines{position:absolute;inset:0;pointer-events:none;opacity:.12;background:repeating-linear-gradient(0deg,transparent 0 3px,#000 4px 5px);mix-blend-mode:multiply}
+.corner{position:absolute;width:20px;height:20px;border-color:var(--cyan);opacity:.8;pointer-events:none}
+.tl{top:15px;left:15px;border-top:2px solid;border-left:2px solid}.tr{top:15px;right:15px;border-top:2px solid;border-right:2px solid}.bl{bottom:15px;left:15px;border-bottom:2px solid;border-left:2px solid}.br{bottom:15px;right:15px;border-bottom:2px solid;border-right:2px solid}
+.below{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:14px 4px 0;flex-wrap:wrap}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.key{padding:7px 10px;border:1px solid #8297c344;border-radius:7px;background:#111a30;color:#b8c8e9;font-size:13px}
+.key b{font:700 10px Orbitron,sans-serif;color:var(--cyan);margin-right:5px}
+.hint{color:#8091b6;font-size:13px;letter-spacing:.04em}
+button{font:700 11px Orbitron,sans-serif;letter-spacing:.1em;color:#06111c;background:var(--cyan);border:0;border-radius:7px;padding:11px 16px;cursor:pointer;box-shadow:0 0 18px #35f4ff44;transition:.18s}
+button:hover{transform:translateY(-2px);box-shadow:0 0 26px #35f4ff88}
+button.secondary{background:#1a2541;color:#b8c8e9;border:1px solid #8297c355;box-shadow:none}
+.footer{display:flex;justify-content:space-between;gap:12px;margin:12px 4px 0;color:#506184;font:10px Orbitron,sans-serif;letter-spacing:.13em}
+@media(max-width:600px){body{padding:10px}.game-frame{padding:5px;border-radius:12px}.topline{align-items:center}.tag{font-size:9px}.below{margin-top:9px}.hint{width:100%}.footer{font-size:8px}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="topline"><div class="brand">NEON <span>RUNNER</span></div><div class="tag">PLATFORM ARCADE<br>PLAYER // 01</div></header>
+  <section class="game-frame">
+    <div class="screen-wrap">
+      <canvas id="game" width="600" height="400" tabindex="0" aria-label="Neon Runner game"></canvas>
+      <div class="scanlines"></div>
+    </div>
+    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+  </section>
+  <section class="below">
+    <div class="controls">
+      <span class="key"><b>← →</b> MOVE</span><span class="key"><b>SPACE</b> JUMP / DOUBLE</span>
+      <span class="key"><b>SHIFT</b> DASH</span><span class="key"><b>ENTER / CLICK</b> SLASH</span>
+    </div>
+    <div><button id="restart" class="secondary">RESTART GAME</button></div>
+    <div class="hint">Collect the energy orbs. Avoid or defeat the sentries. Reach the exit.</div>
+  </section>
+  <footer class="footer"><span>NEON RUNNER // SYSTEM ONLINE</span><span>60 FPS TARGET · 4 STAGES</span></footer>
+</main>
+<script>
+// ================================================================
+// GAME SETTINGS — edit these values to customise the original game
+// ================================================================
+const SETTINGS = {
+  PLAYER_COLOR: "#ff3c78", PLAYER_SHAPE: "square", PLAYER_SPEED: 4,
+  BG: "#0a1024", COIN_COLOR: "#ffd45a", LIVES: 2, SHOW_LIVES: true,
+  ENEMY_ON: true, ENEMY_COLOR: "#b7ff4a", ENEMY_SPEED: 2,
+  COINS_ON: true, SHOW_SCORE: true, TIMER_MODE: "up", // "up", "down", "off"
+  TIME_LIMIT: 60, GOAL_ON: false, GOAL_COLOR: "#35f4ff",
+  WALL_COLOR: "#233c70", JUMP_POWER: 8, GRAVITY: 0.4,
+  DOUBLE_JUMP: true, DASH_ON: true, SLASH_ON: true,
+  SLASH_COLOR: "#35f4ff", DASH_SPEED: 10, FLOOR_ON: true
+};
+const LEVELS = [
+{maze:["100000000000000000000000000000","100000000000000000000000000000","111111111110000000000000000001","111100000011111110000000000011","111000000000000011000000000111","110000000000000001111111111111","100011000001111000000000000000","000000000000000000000000000000","000000000000000000000000000000","100011001110111011111111111100","100010000000000000000000000100","000010000000000000000000000100","000010000000000000000000000100","000010000000000000000000000100","001011100000000000000000000111","001011000000000000000000000000","100011110000000000000000000111","100011111100000000000000000111","100000000000110011000000000111","111111110000000001111111111111"],coins:[[18,7],[18,6],[18,5],[18,4],[18,3],[18,2],[18,1],[8,4],[8,5],[8,9],[8,10],[8,13],[8,17],[8,18],[8,19],[8,20],[8,21],[8,22],[8,23],[8,24],[8,25],[8,26],[8,27],[8,28],[9,28],[10,28],[11,28],[12,28],[13,28]],start:[15,29],goal:[18,28],enemy:[18,26]},
+{maze:["000000000000000000000000000000","000000000000000000000000000000","111111111111111111111111111000","000000000000000010001110000111","000000000011111000000000000001","000000011111100000000000000001","000000000000000000000000000000","111100000000000000000000000000","000111111111111110000000000000","000000000000000011111111111111","000000000000000000000000000000","000000000000000000000000000000","000000000000000000000000000000","001111111100000000000000000000","001111111100000000000000000000","001111111100000000011111000000","111111111111100110001111000111","111111111111100110000000000111","111111111111100110000000000111","111111111111111111111111111111"],coins:[[12,3],[12,4],[12,5],[12,6],[12,7],[12,8],[14,19],[14,20],[14,21],[14,22],[14,23],[15,15],[15,16],[18,23],[18,22],[18,21],[18,20]],start:[15,29],goal:[18,28],enemy:[18,26]},
+{maze:["000000000000000000000000000000","000000000000000000000000000000","000000000000000000000000000000","111111111111111100001111111110","111111111111111000000011111111","111111111111110000000000000000","000000000000000000000000000000","000000000000000000000000000000","000000000000000000000011111111","111111111111111000000011111111","111111111111110000000011111111","111111111111110000011111111111","000000001111111100000111111111","000000000001111000000011111111","000000000000000000000011111111","000000000000000001000011100001","111111100000000000000011000001","111111111110000000000000000001","111111111111110000000011100001","111111111111110000000011111111"],coins:[[15,0],[15,1],[15,2],[15,3],[15,4],[15,5],[15,6],[15,7],[16,26],[16,27],[17,27],[17,26],[19,17],[19,16],[19,15],[19,18],[19,19],[19,20],[11,15],[11,14],[10,19],[10,20],[10,21],[7,22],[7,23],[7,24],[7,25],[7,26],[7,27],[7,28],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[8,8],[8,7],[8,6],[8,5],[8,4],[8,3],[8,2],[8,1]],start:[18,18],goal:[18,28],enemy:[18,26]},
+{maze:["000000000000000000000000000000","000000000000000000000000000000","000000000000000000000000000000","111111110000000000000000000000","000001111000000000000000000000","000000111000000000000000000000","000000011111111111110000000000","000000011111111111000000000000","100000001111111110000011000000","100000000100000000000011000000","100000000100000000000001000000","010000000100111001100001001000","010000000100001101100000001111","010000000010000100000000000001","001000000011110100000110000001","001000000000000000000110000001","001000000000000001100000000001","000100000000000000000000000001","000100000000000000000100000001","000111111111111111111111111111"],coins:[[16,3],[13,2],[10,1],[10,17],[10,18],[13,21],[13,22],[17,24],[17,27],[17,28],[13,12],[13,11],[12,11],[12,10],[13,13],[12,13],[12,12],[11,10],[11,11],[15,17],[15,18],[7,22],[7,23],[11,27],[11,28],[11,29],[10,29],[10,28],[10,27],[9,29],[9,28],[9,27],[17,23],[4,10],[4,12],[4,14],[4,16]],start:[7,0],goal:[18,28],enemy:[18,26]}
+];
+
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+const W=600,H=400,CELL=20,keys=new Set();
+let level=1,state="play",walls=[],coins=[],goal,player,enemy,vx=0,vy=0,lives,score,elapsed=0,startTime=0,invuln=0;
+let facing=1,canDouble=true,dashReady=true,dashT=0,dashCd=0,slashT=0,slashCd=0,slashDir="right",enemyDir=-1,enemyVy=0,enemyAlive=true;
+let particles=[],lastFrame=0,shake=0;
+const cfg=SETTINGS;
+const rect=(x,y,w,h)=>({x,y,w,h});
+const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+function place(data){player=rect(0,0,14,20);player.x=data.start[1]*CELL+CELL/2-7;player.y=(data.start[0]+1)*CELL-20;enemy=rect(0,0,16,16);enemy.x=data.enemy[1]*CELL+2;enemy.y=(data.enemy[0]+1)*CELL-16;vx=vy=0}
+function startLevel(n){level=n;let d=LEVELS[n-1];walls=[];for(let r=0;r<20;r++)for(let c=0;c<30;c++)if(d.maze[r][c]==="1")walls.push(rect(c*CELL,r*CELL,CELL,CELL));place(d);facing=1;canDouble=dashReady=true;dashT=dashCd=slashT=slashCd=0;slashDir="right";enemyDir=-1;enemyVy=0;enemyAlive=true;coins=cfg.COINS_ON?d.coins.map(([r,c])=>rect(c*CELL+5,r*CELL+5,10,10)):[];goal=rect(d.goal[1]*CELL,d.goal[0]*CELL,CELL,CELL);state="play";elapsed=0;startTime=performance.now()}
+function newGame(){lives=cfg.LIVES;score=0;particles=[];startLevel(1)}
+function solidAt(x,y){return walls.some(w=>x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h)||(cfg.FLOOR_ON&&y>=H)}
+function onGround(r){return solidAt(r.x+1,r.y+r.h+1)||solidAt(r.x+r.w-2,r.y+r.h+1)}
+function moveBody(r,dx,dy){let side=false,ceiling=false;r.x+=dx;for(let w of walls)if(intersects(r,w)){side=true;if(dx>0)r.x=w.x-r.w;else if(dx<0)r.x=w.x+w.w}r.y+=dy;for(let w of walls)if(intersects(r,w)){if(dy>0)r.y=w.y-r.h;else if(dy<0){r.y=w.y+w.h;ceiling=true}}if(r.x<0){r.x=0;side=true}if(r.x+r.w>W){r.x=W-r.w;side=true}if(cfg.FLOOR_ON&&r.y+r.h>H)r.y=H-r.h;return[side,ceiling]}
+function loseLife(){lives--;shake=12;if(lives<=0)state="lose";else{place(LEVELS[level-1]);invuln=performance.now()+1500}}
+function jump(){if(state!=="play")return;if(onGround(player))vy=-cfg.JUMP_POWER;else if(cfg.DOUBLE_JUMP&&canDouble){vy=-cfg.JUMP_POWER*.85;canDouble=false;burst(player.x+7,player.y+20,"#35f4ff",8)}}
+function cancelJump(){if(vy< -3)vy=-3}
+function dash(){if(cfg.DASH_ON&&dashCd===0&&dashReady){dashT=8;dashCd=30;dashReady=false;burst(player.x+7,player.y+10,"#ff3d91",7)}}
+function attack(){if(!cfg.SLASH_ON||slashCd>0||state!=="play")return;if(keys.has("ArrowUp")||keys.has("w"))slashDir="up";else if((keys.has("ArrowDown")||keys.has("s"))&&!onGround(player))slashDir="down";else slashDir=facing>0?"right":"left";slashT=8;slashCd=15}
+function slashRect(){let r=rect(0,0,28,24);if(slashDir==="right"){r.x=player.x+player.w+2;r.y=player.y+player.h/2-12}else if(slashDir==="left"){r.x=player.x-30;r.y=player.y+player.h/2-12}else if(slashDir==="up"){r.x=player.x+player.w/2-14;r.y=player.y-26}else{r.x=player.x+player.w/2-14;r.y=player.y+player.h+2}return r}
+function bounce(){vy=-cfg.JUMP_POWER;canDouble=true;dashReady=true;slashT=0;burst(player.x+7,player.y+20,"#35f4ff",10)}
+function moveEnemy(scale){let speed=(cfg.ENEMY_SPEED+Math.floor((level-1)/2))*scale;enemyVy=Math.min(enemyVy+cfg.GRAVITY*scale,12);let [side]=moveBody(enemy,enemyDir*speed,enemyVy);if(onGround(enemy)){enemyVy=0;let aheadX=enemy.x+enemyDir*(enemy.w/2+2),aheadY=enemy.y+enemy.h+2;if(!solidAt(aheadX,aheadY))side=true}if(side)enemyDir*=-1}
+function levelDone(){state=level<LEVELS.length?"next":"win"}
+function update(dt){if(state!=="play")return;const scale=Math.min(2,Math.max(.5,dt/16.6667));let now=performance.now();elapsed=Math.floor((now-startTime)/1000);dashCd=Math.max(0,dashCd-scale);slashCd=Math.max(0,slashCd-scale);
+ if(dashT>0){dashT=Math.max(0,dashT-scale);vx=cfg.DASH_SPEED*facing*scale;vy=0}else{let move=(keys.has("ArrowRight")||keys.has("d")?1:0)-(keys.has("ArrowLeft")||keys.has("a")?1:0);vx=move*cfg.PLAYER_SPEED*scale;if(move)facing=move;vy=Math.min(vy+cfg.GRAVITY*scale,12)}
+ let [side,ceiling]=moveBody(player,vx,vy*scale);if(side)dashT=0;if(ceiling&&vy<0)vy=0;if(onGround(player)&&vy>=0){vy=0;canDouble=dashReady=true}
+ if(!cfg.FLOOR_ON&&player.y>H){loseLife();return}
+ if(slashT>0){let sr=slashRect();slashT=Math.max(0,slashT-scale);if(cfg.ENEMY_ON&&enemyAlive&&intersects(sr,enemy)){enemyAlive=false;score+=50;if(slashDir==="down")bounce();burst(enemy.x+8,enemy.y+8,"#b7ff4a",15)}else if(slashDir==="down"&&walls.some(w=>intersects(sr,w)))bounce()}
+ for(let i=coins.length-1;i>=0;i--)if(intersects(player,coins[i])){let c=coins.splice(i,1)[0];score+=10;burst(c.x+5,c.y+5,"#ffd45a",8)}
+ if(cfg.ENEMY_ON&&enemyAlive){moveEnemy(scale);if(now>invuln&&intersects(player,rect(enemy.x+2,enemy.y+2,enemy.w-4,enemy.h-4))){loseLife();return}}
+ let objective=(cfg.COINS_ON&&LEVELS[level-1].coins.length>0)||cfg.GOAL_ON;
+ if(objective&&coins.length===0&&(!cfg.GOAL_ON||intersects(player,goal)))levelDone();
+ else if(cfg.TIMER_MODE==="down"&&elapsed>=cfg.TIME_LIMIT){if(objective){loseLife();startTime=now}else levelDone()}
+}
+function burst(x,y,color,n){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=1+Math.random()*3;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:25+Math.random()*15,max:40,color,size:2+Math.random()*3})}}
+function updateParticles(){particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.vx*=.98}}
+function glow(color,blur=12){ctx.shadowColor=color;ctx.shadowBlur=blur}
+function rounded(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawBackground(){ctx.fillStyle=cfg.BG;ctx.fillRect(0,0,W,H);let g=ctx.createRadialGradient(300,180,20,300,180,430);g.addColorStop(0,"#172b50");g.addColorStop(1,"#070b1b");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle="#4b7ab0" ;ctx.globalAlpha=.10;ctx.lineWidth=1;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.globalAlpha=1;
+ for(let i=0;i<35;i++){let x=(i*97+23)%W,y=(i*53+17)%H;ctx.fillStyle="#a8c9ff";ctx.globalAlpha=.2+(Math.sin(performance.now()/700+i)*.15);ctx.fillRect(x,y,1.5,1.5)}ctx.globalAlpha=1}
+function drawWorld(){for(let w of walls){ctx.fillStyle=cfg.WALL_COLOR;ctx.fillRect(w.x,w.y,w.w,w.h);ctx.fillStyle="#49699d";ctx.globalAlpha=.35;ctx.fillRect(w.x,w.y,w.w,2);ctx.globalAlpha=1;ctx.strokeStyle="#42649a";ctx.lineWidth=.7;ctx.strokeRect(w.x+.5,w.y+.5,w.w-1,w.h-1)}
+ if(cfg.GOAL_ON){glow(cfg.GOAL_COLOR,20);ctx.fillStyle=cfg.GOAL_COLOR;ctx.fillRect(goal.x,goal.y,goal.w,goal.h);ctx.shadowBlur=0}
+ for(let c of coins){let pulse=1+Math.sin(performance.now()/150+c.x)*.18;ctx.save();ctx.translate(c.x+5,c.y+5);ctx.scale(pulse,pulse);glow(cfg.COIN_COLOR,15);ctx.fillStyle=cfg.COIN_COLOR;ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="#fff2b3";ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+ if(cfg.ENEMY_ON&&enemyAlive){glow(cfg.ENEMY_COLOR,16);rounded(enemy.x,enemy.y,enemy.w,enemy.h,4,cfg.ENEMY_COLOR);ctx.shadowBlur=0;ctx.fillStyle="#17220c";ctx.fillRect(enemy.x+4,enemy.y+5,3,3);ctx.fillRect(enemy.x+10,enemy.y+5,3,3);ctx.fillStyle="#fff";ctx.fillRect(enemy.x+5,enemy.y+5,1,1);ctx.fillRect(enemy.x+11,enemy.y+5,1,1)}
+ if(slashT>0){let r=slashRect();ctx.save();ctx.globalAlpha=.72;glow(cfg.SLASH_COLOR,20);ctx.fillStyle=cfg.SLASH_COLOR;ctx.beginPath();ctx.ellipse(r.x+r.w/2,r.y+r.h/2,slashDir==="up"||slashDir==="down"?10:17,slashDir==="up"||slashDir==="down"?17:10,0,0,Math.PI*2);ctx.fill();ctx.restore()}
+ if(performance.now()>invuln||Math.floor(performance.now()/100)%2){ctx.save();glow(cfg.PLAYER_COLOR,18);ctx.fillStyle=cfg.PLAYER_COLOR;if(cfg.PLAYER_SHAPE==="circle"){ctx.beginPath();ctx.arc(player.x+player.w/2,player.y+player.h/2,player.w/2,0,Math.PI*2);ctx.fill()}else{rounded(player.x,player.y,player.w,player.h,3,cfg.PLAYER_COLOR)}ctx.shadowBlur=0;ctx.fillStyle="#fff";ctx.fillRect(player.x+(facing>0?9:3),player.y+5,2,3);ctx.restore()}
+ for(let p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);glow(p.color,8);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)}ctx.globalAlpha=1;ctx.shadowBlur=0}
+function drawHud(){ctx.fillStyle="#071022cc";ctx.fillRect(8,8,584,36);ctx.strokeStyle="#5a8ac455";ctx.strokeRect(8.5,8.5,583,35);ctx.font="bold 13px Orbitron,monospace";ctx.textBaseline="middle";let x=20;
+ const item=(label,value,color)=>{ctx.fillStyle="#8298bd";ctx.fillText(label,x,25);x+=ctx.measureText(label).width+5;ctx.fillStyle=color;ctx.fillText(value,x,25);x+=ctx.measureText(value).width+23};
+ if(cfg.SHOW_SCORE)item("SCORE",String(score).padStart(5,"0"),"#ffd45a");if(cfg.SHOW_LIVES)item("LIVES","♥".repeat(Math.max(0,lives)),"#ff5b91");if(cfg.TIMER_MODE==="up")item("TIME",elapsed+"s","#fff");else if(cfg.TIMER_MODE==="down")item("LEFT",Math.max(0,cfg.TIME_LIMIT-elapsed)+"s","#fff");item("STAGE",`${level}/${LEVELS.length}`, "#35f4ff");
+}
+function overlay(title,subtitle,accent="#35f4ff"){ctx.fillStyle="#030713c9";ctx.fillRect(0,0,W,H);ctx.textAlign="center";ctx.textBaseline="middle";glow(accent,24);ctx.fillStyle=accent;ctx.font="900 31px Orbitron,monospace";ctx.fillText(title,W/2,170);ctx.shadowBlur=0;ctx.fillStyle="#f4f7ff";ctx.font="600 18px Rajdhani,Arial";ctx.fillText(subtitle,W/2,215);ctx.fillStyle="#91a6cc";ctx.font="600 12px Orbitron,monospace";ctx.fillText("NEON RUNNER // SYSTEM MESSAGE",W/2,253);ctx.textAlign="left"}
+function draw(){drawBackground();drawWorld();drawHud();if(state==="next")overlay(`STAGE ${level} CLEARED`,"PRESS ENTER OR SPACE TO CONTINUE");else if(state==="win")overlay("YOU BEAT THE GAME!","PRESS R TO PLAY AGAIN","#b7ff4a");else if(state==="lose")overlay("GAME OVER","PRESS R TO TRY AGAIN","#ff3d91");}
+function frame(t){let dt=Math.min(32,t-lastFrame||16.67);lastFrame=t;if(state==="play")update(dt);updateParticles();if(shake>0)shake--;ctx.save();if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);draw();ctx.restore();requestAnimationFrame(frame)}
+document.addEventListener("keydown",e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key))e.preventDefault();keys.add(k);if(e.repeat)return;if((k==="r")&&(state==="win"||state==="lose"))newGame();else if((k==="Enter"||k===" ")&&state==="next")startLevel(level+1);else if(state==="play"){if(k===" ")jump();else if(k==="Shift")dash();else if(k==="Enter")attack()}});
+document.addEventListener("keyup",e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys.delete(k);if(e.key===" ")cancelJump()});
+canvas.addEventListener("pointerdown",e=>{canvas.focus();if(state==="play")attack();else if(state==="next")startLevel(level+1);else if(state==="win"||state==="lose")newGame()});
+document.getElementById("restart").addEventListener("click",newGame);
+newGame();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

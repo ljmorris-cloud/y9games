@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pong</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&display=swap">
+<style>
+:root{--page:#eef0f5;--ink:#1b1e27;--muted:#5d6376;--frame:#fff;--edge:rgba(20,24,40,.12);
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#12141b;--ink:#eceef5;--muted:#9097ac;--frame:#1c1f29;--edge:rgba(255,255,255,.1)}}
+:root[data-theme="dark"]{--page:#12141b;--ink:#eceef5;--muted:#9097ac;--frame:#1c1f29;--edge:rgba(255,255,255,.1)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--page);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px 14px}
+h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:.02em}
+.frame{width:100%;max-width:860px;padding:10px;background:var(--frame);border-radius:16px;border:1px solid var(--edge);
+  box-shadow:0 18px 40px -18px rgba(20,24,40,.35)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;border-radius:8px;cursor:pointer;touch-action:manipulation}
+p{margin:0;color:var(--muted);font-size:.9rem;text-align:center;max-width:60ch;line-height:1.5}
+kbd{font:inherit;font-weight:700;color:var(--ink);background:var(--frame);border:1px solid var(--edge);border-radius:5px;padding:1px 6px}
+/* ---- arcade skin ---- */
+:root{color-scheme:dark}
+body{font-family:"Bungee","Impact","Trebuchet MS",sans-serif;color:#fff;gap:22px;overflow-x:hidden;
+  background:radial-gradient(55% 45% at 15% 8%,rgba(255,45,149,.55),transparent 65%),
+  radial-gradient(55% 45% at 88% 95%,rgba(0,229,255,.45),transparent 65%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 38px),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 38px),#0d0524}
+h1{font-size:clamp(2.6rem,10vw,4.8rem);font-weight:400;letter-spacing:.06em;color:#fff;transform:rotate(-3deg);
+  text-shadow:3px 3px 0 #ff2d95,6px 6px 0 #00e5ff,0 0 30px rgba(255,45,149,.6)}
+.frame{padding:14px;border:0;border-radius:24px;background:linear-gradient(135deg,#ff2d95,#7c3cff 50%,#00e5ff);
+  box-shadow:0 0 0 3px #0d0524,0 0 40px rgba(255,45,149,.55),0 0 90px rgba(0,229,255,.3)}
+canvas{border-radius:12px}
+p{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;font-weight:700;color:#d9ccff}
+kbd{color:#fff;background:rgba(255,255,255,.12);border:1px solid #ff2d95;box-shadow:0 2px 0 #ff2d95}
+</style>
+</head>
+<body>
+<h1>Pong</h1>
+<div class="frame"><canvas id="c" width="1200" height="800" aria-label="Pong game"></canvas></div>
+<p id="hint"></p>
+
+<script>
+// ---------- SETTINGS (same names as the Python version – change these!) ----------
+const PLAYER_COLOR = [47, 91, 255];
+const PLAYER_SHAPE = "square";     // not used by the paddle game (same as the Python code)
+const PLAYER_SPEED = 7;
+const BG = [255, 255, 255];
+const COIN_COLOR = [255, 200, 0];  // not used by the paddle game
+const TEXT = [0, 0, 0];
+const LIVES = 5;
+const SHOW_LIVES = true;
+const TWO_PLAYERS = false;         // true = a friend plays the right paddle
+const WIN_SCORE = 5;
+const PADDLE_HEIGHT = 90;
+const PADDLE_WIDTH = 12;
+const OPP_COLOR = [230, 57, 70];
+const AI_SPEED = 5;
+const BALL_SPEED = 5;
+const BALL_COLOR = [0, 0, 0];
+const BALL_RADIUS = 10;
+const BALL_SHAPE = "circle";       // "circle" or "square"
+const SPEED_UP = true;
+const CENTRE_LINE = true;
+const NUM_LEVELS = TWO_PLAYERS ? 1 : 3;
+const SHOW_SCORE = true;
+const SHOW_TIMER = true;
+const ARCADE_SKIN = true;          // false = use your own BG / TEXT / BALL_COLOR exactly
+const C = ARCADE_SKIN ? { bg: [26, 6, 64], text: [255, 245, 255], ball: [255, 240, 120] }
+                      : { bg: BG, text: TEXT, ball: BALL_COLOR };
+
+// ---------- SETUP ----------
+const W = 600, H = 400;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+ctx.scale(2, 2);
+const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const FONT = '"Bungee","Impact","Trebuchet MS",sans-serif';
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+const left  = { x: 20, y: 0, w: PADDLE_WIDTH, h: PADDLE_HEIGHT };
+const right = { x: W - 20 - PADDLE_WIDTH, y: 0, w: PADDLE_WIDTH, h: PADDLE_HEIGHT };
+const cy = r => r.y + Math.floor(r.h / 2);
+const clamp = r => { r.y = Math.max(0, Math.min(H - r.h, r.y)); };
+
+let state = "play", level = 1, lives, ballSpeed, aiSpeed, myScore, oppScore, startMs, elapsed;
+let bx, by, vx, vy;
+
+function serve(dir) {
+  bx = W / 2; by = H / 2; trail.length = 0;
+  vx = dir * ballSpeed;
+  vy = rnd(-0.6, 0.6) * ballSpeed;
+}
+function startLevel(n) {
+  level = n;
+  ballSpeed = BALL_SPEED + (n - 1) * 0.5;
+  aiSpeed = AI_SPEED + (n - 1) * 0.7;
+  left.h = Math.max(30, PADDLE_HEIGHT - 6 * (n - 1));   // your paddle shrinks
+  right.h = PADDLE_HEIGHT;
+  left.y = H / 2 - Math.floor(left.h / 2);
+  right.y = H / 2 - Math.floor(right.h / 2);
+  myScore = oppScore = 0;
+  state = "play"; elapsed = 0;
+  startMs = performance.now();
+  serve(Math.random() < 0.5 ? -1 : 1);
+}
+function newGame() { lives = LIVES; startLevel(1); }
+
+// ---------- INPUT ----------
+const keys = new Set();
+const GAME_KEYS = ["ArrowUp", "ArrowDown", "Space", "Enter"];
+addEventListener("keydown", e => {
+  if (GAME_KEYS.includes(e.code)) e.preventDefault();
+  keys.add(e.code);
+  if (e.code === "KeyR" && (state === "win" || state === "lose")) newGame();
+  if ((e.code === "Enter" || e.code === "Space") && state === "next") startLevel(level + 1);
+});
+addEventListener("keyup", e => keys.delete(e.code));
+addEventListener("blur", () => keys.clear());
+cv.addEventListener("pointerdown", () => {      // tap the canvas to continue / restart
+  if (state === "next") startLevel(level + 1);
+  else if (state === "win" || state === "lose") newGame();
+});
+
+// ---------- UPDATE (one call = one frame at 60 fps, like clock.tick(60)) ----------
+function update() {
+  elapsed = Math.floor((performance.now() - startMs) / 1000);
+  const k = c => keys.has(c) ? 1 : 0;
+  const up = k("KeyW") || (!TWO_PLAYERS && k("ArrowUp"));
+  const down = k("KeyS") || (!TWO_PLAYERS && k("ArrowDown"));
+  left.y += (down - up) * PLAYER_SPEED;
+  if (TWO_PLAYERS) right.y += (k("ArrowDown") - k("ArrowUp")) * PLAYER_SPEED;
+  else if (cy(right) < by - 8) right.y += Math.round(aiSpeed);   // computer follows the ball
+  else if (cy(right) > by + 8) right.y -= Math.round(aiSpeed);
+  clamp(left); clamp(right);
+
+  const R = BALL_RADIUS;
+  bx += vx; by += vy;
+  if (by - R < 0) { by = R; vy = Math.abs(vy); }
+  if (by + R > H) { by = H - R; vy = -Math.abs(vy); }
+  for (const [p, d] of [[left, 1], [right, -1]]) {
+    const hitBox = bx - R < p.x + p.w && bx + R > p.x && by - R < p.y + p.h && by + R > p.y;
+    if (hitBox && vx * d < 0) {
+      const hit = Math.max(-1, Math.min(1, (by - cy(p)) / (p.h / 2)));   // where on the paddle
+      const speed = Math.hypot(vx, vy) + (SPEED_UP ? 0.4 : 0);
+      vy = hit * speed * 0.75;
+      vx = d * Math.sqrt(speed ** 2 - vy ** 2);
+      bx = d === 1 ? p.x + p.w + R : p.x - R;
+      flash = 1;
+    }
+  }
+  if (bx < 0) {                                   // right side scores
+    oppScore++;
+    if (!TWO_PLAYERS) lives--;
+    serve(Math.random() < 0.5 ? -1 : 1);
+  } else if (bx > W) {                            // left side scores
+    myScore++;
+    serve(Math.random() < 0.5 ? -1 : 1);
+  }
+  if (!TWO_PLAYERS && lives <= 0) state = "lose";
+  else if (myScore >= WIN_SCORE) state = level < NUM_LEVELS ? "next" : "win";
+  else if (oppScore >= WIN_SCORE) state = "lose";
+}
+
+// ---------- DRAW ----------
+let flash = 0; const trail = [];
+function text(t, x, y, size, align = "left", bold = true) {
+  ctx.save();
+  ctx.font = `400 ${size}px ${FONT}`;
+  ctx.textAlign = align; ctx.textBaseline = "top";
+  ctx.fillStyle = rgb(C.text);
+  if (ARCADE_SKIN) { ctx.shadowColor = "rgba(255,45,149,.85)"; ctx.shadowBlur = 10; }
+  ctx.fillText(t, x, y);
+  ctx.restore();
+}
+function paddle(r, col) {
+  ctx.save();
+  ctx.shadowColor = rgb(col, ARCADE_SKIN ? .95 : .45); ctx.shadowBlur = ARCADE_SKIN ? 18 : 10;
+  ctx.fillStyle = rgb(col);
+  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 3); ctx.fill();
+  ctx.restore();
+}
+function overlay(msg, sub = "Press R to play again") {
+  ctx.fillStyle = rgb(C.bg, .8); ctx.fillRect(0, 0, W, H);
+  text(msg, W / 2, H / 2 - 32, 30, "center");
+  text(sub, W / 2, H / 2 + 12, 14, "center", false);
+}
+function draw() {
+  if (ARCADE_SKIN) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1a0640"); g.addColorStop(1, "#430a62"); ctx.fillStyle = g; }
+  else ctx.fillStyle = rgb(BG);
+  ctx.fillRect(0, 0, W, H);
+  if (ARCADE_SKIN) {
+    ctx.fillStyle = "rgba(255,255,255,.035)";
+    for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);          // scanlines
+    ctx.save(); ctx.fillStyle = "#00e5ff"; ctx.shadowColor = "#00e5ff"; ctx.shadowBlur = 12;
+    ctx.fillRect(0, 0, W, 3); ctx.fillRect(0, H - 3, W, 3); ctx.restore(); // glowing walls
+  }
+  if (CENTRE_LINE) {
+    ctx.fillStyle = rgb(C.text, .5);
+    for (let y = 0; y < H; y += 20) ctx.fillRect(W / 2 - 1, y, 2, 10);
+  }
+  paddle(left, PLAYER_COLOR);
+  paddle(right, OPP_COLOR);
+  trail.push([bx, by]); if (trail.length > 10) trail.shift();
+  if (ARCADE_SKIN) trail.forEach(([tx, ty], i) => {
+    ctx.fillStyle = rgb(C.ball, (i / trail.length) * .28);
+    ctx.beginPath(); ctx.arc(tx, ty, BALL_RADIUS * (i / trail.length), 0, 7); ctx.fill();
+  });
+  ctx.save();
+  ctx.fillStyle = rgb(C.ball);
+  ctx.shadowColor = rgb(ARCADE_SKIN ? [0, 229, 255] : C.ball, .35 + flash * .5); ctx.shadowBlur = 8 + flash * 14;
+  if (BALL_SHAPE === "square") ctx.fillRect(bx - BALL_RADIUS, by - BALL_RADIUS, BALL_RADIUS * 2, BALL_RADIUS * 2);
+  else { ctx.beginPath(); ctx.arc(bx, by, BALL_RADIUS, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+  flash = Math.max(0, flash - 0.08);
+
+  if (SHOW_SCORE) {
+    text(String(myScore), W / 2 - 40, 12, 56, "right");
+    text(String(oppScore), W / 2 + 40, 12, 56, "left");
+  }
+  const lines = [];
+  if (SHOW_LIVES && !TWO_PLAYERS) lines.push(`Lives: ${lives}`);
+  if (SHOW_TIMER) lines.push(`Time: ${elapsed}s`);
+  if (NUM_LEVELS > 1) lines.push(`Level ${level}/${NUM_LEVELS}`);
+  lines.forEach((t, i) => text(t, 12, 12 + i * 22, 14, "left"));
+
+  if (TWO_PLAYERS && state !== "play") overlay(state === "win" ? "Left player wins!" : "Right player wins!");
+  else if (state === "next") overlay(`Level ${level} complete!`, "Press ENTER for the next level");
+  else if (state === "win") overlay(NUM_LEVELS > 1 ? "You beat the game!" : "You Win!");
+  else if (state === "lose") overlay("Game Over");
+}
+
+// ---------- MAIN LOOP (fixed 60 steps per second on any screen) ----------
+document.getElementById("hint").innerHTML = TWO_PLAYERS
+  ? "Left player: <kbd>W</kbd> <kbd>S</kbd> &nbsp; Right player: <kbd>↑</kbd> <kbd>↓</kbd>"
+  : "Move with <kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd>. First to " + WIN_SCORE + " wins the level.";
+newGame();
+let last = performance.now(), acc = 0;
+function frame(now) {
+  acc += Math.min(now - last, 100); last = now;
+  while (acc >= 1000 / 60) { if (state === "play") update(); acc -= 1000 / 60; }
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

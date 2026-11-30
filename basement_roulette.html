@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basement Roulette</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+:root{
+  --bg:#080a0b;--panel:#111517;--panel2:#171d1e;--line:#293332;
+  --red:#a71920;--red2:#e02a32;--green:#397c58;--green2:#5cba7c;
+  --ink:#e6e8e3;--muted:#84908a;--gold:#c6a36a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink)}
+body{font-family:'IBM Plex Mono',monospace;display:grid;place-items:center;padding:24px;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background:
+  radial-gradient(ellipse at 50% 15%,#28332e 0,transparent 48%),
+  repeating-linear-gradient(0deg,transparent 0 3px,#000 4px 5px);z-index:0}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E")}
+.app{position:relative;z-index:1;width:min(100%,1000px);border:1px solid #303a37;background:linear-gradient(145deg,#151a1b,#0d1112 70%);box-shadow:0 28px 100px #000b,0 0 0 7px #0d1112;overflow:hidden}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:17px 22px;border-bottom:1px solid var(--line);background:#0c1011}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:35px;height:35px;border:1px solid #7f2529;display:grid;place-items:center;color:var(--red2);font-size:19px;transform:rotate(45deg);box-shadow:inset 0 0 15px #9d151522}
+.mark span{transform:rotate(-45deg)}
+.brand-title{font:800 21px 'Barlow Condensed',sans-serif;letter-spacing:2.8px;text-transform:uppercase}
+.brand-sub{font-size:9px;letter-spacing:2px;color:var(--muted);margin-top:2px}
+.live{font-size:9px;letter-spacing:1.7px;color:#aab4ad;display:flex;align-items:center;gap:8px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--green2);box-shadow:0 0 10px var(--green2)}
+main{padding:24px}
+.heading{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.eyebrow{font-size:9px;letter-spacing:2.5px;color:var(--red2);text-transform:uppercase;margin-bottom:5px}
+h1{font:900 clamp(30px,5vw,48px)/.9 'Barlow Condensed',sans-serif;letter-spacing:1px;margin:0;text-transform:uppercase}
+.heading-note{font-size:9px;letter-spacing:1.2px;color:var(--muted);text-align:right;line-height:1.8}
+.stage{position:relative;min-height:385px;border:1px solid #333b38;background:
+ radial-gradient(ellipse at 50% 5%,#27302c 0,#171d1d 48%,#111516 100%);
+ overflow:hidden}
+.stage:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 95px,#ffffff04 96px 97px),linear-gradient(180deg,transparent 70%,#050707 100%);pointer-events:none}
+.pipe{position:absolute;top:0;left:12%;width:9px;height:100%;background:linear-gradient(90deg,#090c0c,#39413e,#101414);opacity:.55}
+.pipe:after{content:"";position:absolute;top:0;left:105px;width:5px;height:100%;background:#090c0c}
+.stage-label{position:absolute;top:18px;left:20px;font-size:9px;letter-spacing:2px;color:#87918b}
+.warning{position:absolute;top:16px;right:20px;color:#8c292d;font-size:9px;letter-spacing:1.8px}
+.people{position:absolute;inset:0;display:flex;justify-content:space-around;align-items:center;padding:45px 7% 20px}
+.person{position:relative;width:180px;height:230px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.person-name{font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:2px;text-transform:uppercase;margin-bottom:15px;color:#d7ddd7}
+.avatar{position:relative;width:100px;height:155px;display:flex;align-items:flex-end;justify-content:center;transition:filter .25s,transform .25s}
+.body-shape{position:absolute;bottom:0;width:94px;height:92px;border-radius:44px 44px 10px 10px;background:linear-gradient(120deg,var(--coat),#101a28 75%);border:1px solid #ffffff18;box-shadow:inset -10px 0 18px #0005}
+.head{position:absolute;top:0;width:58px;height:65px;border-radius:48% 48% 45% 45%;background:linear-gradient(120deg,#d9ad91,#946b58);z-index:2;box-shadow:inset -7px -4px 12px #3d241d55}
+.head:before,.head:after{content:"";position:absolute;top:30px;width:5px;height:5px;background:#171717;border-radius:50%}
+.head:before{left:15px}.head:after{right:15px}
+.dead .avatar{transform:rotate(72deg) translateY(16px);filter:brightness(.55) saturate(1.6)}
+.dead .head{background:#421619}
+.dead .body-shape{border-radius:12px 50px 8px 18px}
+.person .blood-pool{position:absolute;bottom:4px;width:145px;height:25px;background:radial-gradient(ellipse,#7f1017aa 0,transparent 70%);opacity:0;filter:blur(3px)}
+.dead .blood-pool{opacity:1}
+.person:first-child{--coat:#344a70}
+.person:last-child{--coat:#743a36}
+.vs{align-self:center;font:900 29px 'Barlow Condensed',sans-serif;color:#6e7770;letter-spacing:2px;text-shadow:0 2px #000}
+.statusbar{display:flex;align-items:center;gap:12px;padding:14px 17px;background:#0b1010;border-top:1px solid #303a36;border-bottom:1px solid #303a36;min-height:57px}
+.status-icon{width:25px;height:25px;flex:none;display:grid;place-items:center;border:1px solid #633034;color:var(--red2);font-size:13px}
+#status{font-size:11px;line-height:1.5;color:#d2d8d1}
+#status.good{color:#9bd2aa}#status.bad{color:#ff6569}
+.lower{display:grid;grid-template-columns:1fr 230px;gap:15px;margin-top:16px}
+.controls{border:1px solid var(--line);background:#101516;padding:15px}
+.control-title,.chamber-title{font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:12px}
+.buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+button{font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.7px;text-transform:uppercase;color:#e9ece7;border:1px solid #4b292c;background:linear-gradient(180deg,#8e1b22,#641217);padding:14px 8px;min-height:48px;cursor:pointer;transition:.18s;position:relative}
+button:hover:not(:disabled){filter:brightness(1.25);transform:translateY(-2px);box-shadow:0 6px 18px #0008}
+button:active:not(:disabled){transform:translateY(0)}
+button.green{border-color:#315b43;background:linear-gradient(180deg,#397b55,#245037)}
+button.neutral{border-color:#46504c;background:linear-gradient(180deg,#303a37,#202725)}
+button:disabled{cursor:not-allowed;opacity:.35;filter:grayscale(.6)}
+.chambers{border:1px solid var(--line);background:#101516;padding:15px;display:flex;flex-direction:column;justify-content:space-between}
+.dots{display:grid;grid-template-columns:repeat(3,1fr);gap:11px 8px;padding:7px 4px 13px}
+.dot{width:13px;height:13px;border-radius:50%;margin:auto;background:#69736e;box-shadow:0 0 9px #aab4ad33,inset 0 1px 3px #fff5}
+.dot.empty{background:#101414;border:1px solid #424c47;box-shadow:inset 0 0 5px #000}
+.chamber-foot{font-size:9px;color:var(--muted);letter-spacing:1px;display:flex;justify-content:space-between}
+#remaining{color:#d9ded8}
+.menu-overlay{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#070a0bdc;backdrop-filter:blur(5px);padding:20px}
+.menu-card{width:min(100%,430px);text-align:center;border:1px solid #4a3737;background:linear-gradient(145deg,#171d1d,#0c1011);padding:34px 30px;box-shadow:0 20px 70px #000}
+.menu-kicker{font-size:9px;letter-spacing:3px;color:var(--red2);margin-bottom:12px}
+.menu-title{font:900 clamp(42px,8vw,64px)/.85 'Barlow Condensed',sans-serif;letter-spacing:1px;margin:0 0 14px;text-shadow:3px 3px #4b1115}
+.menu-copy{font-size:10px;line-height:1.8;color:#9aa49d;margin:0 auto 25px;max-width:300px}
+.menu-actions{display:grid;gap:10px}
+.menu-actions button{font-size:11px;padding:16px}
+.menu-foot{font-size:8px;letter-spacing:2px;color:#68736c;margin-top:23px}
+.hidden{display:none!important}
+.footer{display:flex;justify-content:space-between;padding:12px 22px;border-top:1px solid var(--line);font-size:8px;letter-spacing:1.5px;color:#66716a}
+.footer span:last-child{color:#8c292d}
+.flash{animation:flash .25s ease}
+@keyframes flash{0%,100%{filter:none}50%{filter:brightness(2)}}
+.particle{position:absolute;border-radius:50%;background:#a71920;pointer-events:none;z-index:4}
+@media(max-width:650px){
+ body{padding:10px}.app{box-shadow:0 12px 40px #0009}.topbar{padding:13px 15px}main{padding:14px}
+ .heading-note{display:none}.stage{min-height:330px}.people{padding:45px 1% 15px}
+ .person{width:125px;transform:scale(.85)}.vs{font-size:20px}
+ .lower{grid-template-columns:1fr}.chambers{min-height:105px}.dots{grid-template-columns:repeat(6,1fr);padding:4px}
+ .buttons{grid-template-columns:repeat(2,1fr)}.buttons button:last-child{grid-column:span 2}
+}
+@media(max-width:390px){.person{transform:scale(.72);width:105px}.people{padding-left:0;padding-right:0}.stage{min-height:300px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><div class="mark"><span>✦</span></div><div><div class="brand-title">Basement Roulette</div><div class="brand-sub">ONE CHAMBER. NO SECOND CHANCES.</div></div></div>
+    <div class="live"><i></i> SESSION ACTIVE</div>
+  </header>
+  <main>
+    <div class="heading"><div><div class="eyebrow">/// The basement</div><h1>Take your chances.</h1></div><div class="heading-note">SIX CHAMBERS<br>ONE LIVE ROUND</div></div>
+    <section class="stage" id="stage">
+      <div class="pipe"></div><div class="stage-label">LOWER LEVEL // ROOM 06</div><div class="warning">⚠ LIVE AMMUNITION</div>
+      <div class="people">
+        <div class="person" id="person1"><div class="person-name">Player 1</div><div class="avatar"><div class="head"></div><div class="body-shape"></div></div><div class="blood-pool"></div></div>
+        <div class="vs">VS</div>
+        <div class="person" id="person2"><div class="person-name" id="person2name">Player 2</div><div class="avatar"><div class="head"></div><div class="body-shape"></div></div><div class="blood-pool"></div></div>
+      </div>
+    </section>
+    <div class="statusbar"><div class="status-icon" id="statusIcon">!</div><div id="status">Choose your opponent to begin.</div></div>
+    <section class="lower">
+      <div class="controls">
+        <div class="control-title">/// ACTIONS <span id="turnLabel"></span></div>
+        <div class="buttons">
+          <button id="selfBtn">Shoot self</button>
+          <button id="enemyBtn">Shoot enemy</button>
+          <button id="spinBtn" class="green">↻ &nbsp; Spin wheel</button>
+          <button id="menuBtn" class="neutral" style="grid-column:1/-1">← &nbsp; Main menu</button>
+        </div>
+      </div>
+      <div class="chambers">
+        <div><div class="chamber-title">/// CYLINDER STATUS</div><div class="dots" id="dots"></div></div>
+        <div class="chamber-foot"><span>CHAMBERS LEFT</span><strong id="remaining">6 / 6</strong></div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><span>BR // BASEMENT ROULETTE</span><span>PLAY AT YOUR OWN RISK</span></footer>
+  <div class="menu-overlay" id="menu">
+    <div class="menu-card">
+      <div class="menu-kicker">/// WELCOME TO THE BASEMENT</div>
+      <h2 class="menu-title">BASEMENT<br>ROULETTE</h2>
+      <p class="menu-copy">A six-chamber game of nerve. Take a seat, make your choice, and hope the chamber is empty.</p>
+      <div class="menu-actions">
+        <button class="green" id="friendBtn">PLAY AGAINST A FRIEND</button>
+        <button id="aiBtn">PLAY AGAINST THE AI</button>
+      </div>
+      <div class="menu-foot">NO ESCAPE. JUST LUCK.</div>
+    </div>
+  </div>
+</div>
+<script>
+/* Game logic translated from the supplied Pygame program. */
+const $ = id => document.getElementById(id);
+let current_state = "MENU";
+let chambers = [0,0,0,0,0,1];
+let game_status = "";
+let game_over = false;
+let current_turn = "Player 1";
+let loser = null;
+let has_spun = false;
+let aiTimer = null;
+let blood_particles = [];
+let static_splatters = [];
+
+function shuffle(array){
+  for(let i=array.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[array[i],array[j]]=[array[j],array[i]];}
+}
+function reset_game(starting_text){
+  chambers=[0,0,0,0,0,1];shuffle(chambers);
+  game_status=starting_text;game_over=false;current_turn="Player 1";loser=null;has_spun=false;
+  blood_particles=[];static_splatters=[];
+  if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
+  render();
+}
+function trigger_gore(x,y){
+  for(let i=0;i<120;i++){
+    const angle=Math.random()*Math.PI*2,speed=3+Math.random()*9;
+    blood_particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-(2+Math.random()*4),radius:3+Math.floor(Math.random()*5),life:40+Math.floor(Math.random()*41)});
+  }
+  for(let i=0;i<12;i++)static_splatters.push({x:x+Math.floor(Math.random()*81)-40,y:y+Math.floor(Math.random()*81)-40,r:5+Math.floor(Math.random()*16)});
+  renderGore();
+}
+function pull_trigger(target){
+  if(!chambers.length||game_over)return;
+  const bullet=chambers.shift();
+  has_spun=false;
+  if(bullet===1){
+    game_status=`BANG! ${target} was obliterated!`;
+    game_over=true;loser=target;
+    trigger_gore(loser==="Player 1"?180:540,220);
+  }else{
+    if(chambers.length===0){
+      game_status="Click! The last chamber was empty. Survival!";
+      game_over=true;
+    }else{
+      if(current_state==="PLAYING_FRIEND"){
+        current_turn=current_turn==="Player 1"?"Player 2":"Player 1";
+        game_status=`CLICK... Blank chamber! ${current_turn}'s turn.`;
+      }else if(current_state==="PLAYING_AI"){
+        current_turn="AI";
+        game_status="CLICK... Blank! AI is calculating options...";
+        aiTimer=setTimeout(aiTurn,1200);
+      }
+    }
+  }
+  render();
+}
+function aiTurn(){
+  aiTimer=null;
+  if(game_over)return;
+  if((1/chambers.length)>=0.33&&!has_spun&&Math.random()<0.5){shuffle(chambers);has_spun=true;}
+  pull_trigger(Math.random()<0.5?"Player 1":"AI");
+  if(!game_over)current_turn="Player 1";
+  render();
+}
+function startGame(mode){
+  current_state=mode;
+  $("menu").classList.add("hidden");
+  $("person2name").textContent=mode==="PLAYING_FRIEND"?"Player 2":"AI";
+  reset_game(mode==="PLAYING_FRIEND"?"Match started. Player 1's turn!":"Match started. Your turn!");
+}
+function toMenu(){
+  if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
+  current_state="MENU";game_over=false;loser=null;blood_particles=[];static_splatters=[];
+  $("menu").classList.remove("hidden");render();
+}
+function humanAction(action){
+  const is_human=["Player 1","Player 2"].includes(current_turn)&&!game_over;
+  if(!is_human)return;
+  if(action==="self")pull_trigger(current_turn);
+  else if(action==="enemy"){
+    let enemy=current_turn==="Player 1"?"Player 2":"Player 1";
+    if(current_state==="PLAYING_AI")enemy="AI";
+    pull_trigger(enemy);
+  }else if(action==="spin"&&!has_spun){
+    shuffle(chambers);has_spun=true;game_status=`${current_turn} spun the cylinder!`;render();
+  }
+}
+function render(){
+  const playing=current_state!=="MENU";
+  const is_human=["Player 1","Player 2"].includes(current_turn)&&!game_over;
+  $("person1").classList.toggle("dead",loser==="Player 1");
+  $("person2").classList.toggle("dead",loser==="Player 2"||loser==="AI");
+  $("person2name").textContent=current_state==="PLAYING_FRIEND"?"Player 2":"AI";
+  $("status").textContent=game_status||"Choose your opponent to begin.";
+  $("status").className=game_over?(loser?"bad":"good"):"";
+  $("statusIcon").textContent=game_over?(loser?"×":"✓"):"!";
+  $("turnLabel").textContent=playing?`// ${current_turn.toUpperCase()}'S TURN`:"";
+  $("selfBtn").textContent=game_over?"Game over":(is_human?"Shoot self":"Waiting...");
+  $("enemyBtn").textContent=game_over?"Game over":(is_human?"Shoot enemy":"Waiting...");
+  $("spinBtn").textContent=has_spun?"✓  Spun":"↻  Spin wheel";
+  $("selfBtn").disabled=!is_human;$("enemyBtn").disabled=!is_human;$("spinBtn").disabled=!is_human||has_spun;
+  $("dots").innerHTML="";
+  for(let i=0;i<6;i++){const dot=document.createElement("div");dot.className="dot"+(i>=chambers.length?" empty":"");$("dots").appendChild(dot);}
+  $("remaining").textContent=`${chambers.length} / 6`;
+  if(!playing){$("person1").classList.remove("dead");$("person2").classList.remove("dead");}
+}
+function renderGore(){
+  const stage=$("stage");
+  stage.querySelectorAll(".particle").forEach(p=>p.remove());
+  static_splatters.forEach(s=>{
+    const el=document.createElement("i");el.className="particle";
+    el.style.cssText=`left:${s.x/750*100}%;top:${s.y/500*100}%;width:${s.r*2}px;height:${s.r*2}px;opacity:.65;background:#51080d`;
+    stage.appendChild(el);
+  });
+  blood_particles.forEach(p=>{
+    const el=document.createElement("i");el.className="particle";
+    el.style.cssText=`left:${p.x/750*100}%;top:${p.y/500*100}%;width:${p.radius*2}px;height:${p.radius*2}px`;
+    stage.appendChild(el);
+  });
+}
+function animateBlood(){
+  if(!blood_particles.length)return;
+  for(const p of blood_particles){
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.4;p.vx*=.98;p.life--;p.radius=Math.max(1,p.radius-.05);
+  }
+  blood_particles=blood_particles.filter(p=>p.life>0);
+  renderGore();
+  if(blood_particles.length)requestAnimationFrame(animateBlood);
+}
+$("friendBtn").addEventListener("click",()=>startGame("PLAYING_FRIEND"));
+$("aiBtn").addEventListener("click",()=>startGame("PLAYING_AI"));
+$("selfBtn").addEventListener("click",()=>humanAction("self"));
+$("enemyBtn").addEventListener("click",()=>humanAction("enemy"));
+$("spinBtn").addEventListener("click",()=>humanAction("spin"));
+$("menuBtn").addEventListener("click",toMenu);
+const originalTrigger=trigger_gore;
+trigger_gore=function(x,y){originalTrigger(x,y);animateBlood();};
+render();
+</script>
+</body>
+</html>

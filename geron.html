@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rock, Paper, Scissors – Tournament</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:22px 16px;
+  font-family:"Lilita One","Arial Rounded MT Bold",Impact,sans-serif;color:#111;
+  background:radial-gradient(circle,rgba(255,150,0,.35) 2.4px,transparent 3px) 0 0/22px 22px,#ffe14d}
+.frame{width:100%;max-width:820px;border:6px solid #111;border-radius:20px;background:#add8e6;overflow:hidden;box-shadow:12px 12px 0 #111}
+canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:manipulation}
+p{margin:0;background:#fff;border:3px solid #111;border-radius:12px;padding:8px 16px;box-shadow:4px 4px 0 #111;font-size:1rem;text-align:center;max-width:60ch}
+</style>
+</head>
+<body>
+<div class="frame"><canvas id="c" width="1600" height="1200" aria-label="Rock Paper Scissors game"></canvas></div>
+<p id="hint"></p>
+
+<script>
+// ---------- SETTINGS (same names as the Python version) ----------
+const BABY_BLUE = [173, 216, 230], WHITE = [255, 255, 255], HOVER_WHITE = [240, 240, 245];
+const DARK_TEXT = [40, 40, 50], GOLD = [218, 165, 32], RED = [220, 50, 50], GREEN = [40, 160, 40];
+const winning_score = 3;
+const CHOICES = ["Rock", "Paper", "Scissors"];
+const POP_SKIN = true;   // false = plain original colours (baby blue, white buttons)
+const S = POP_SKIN
+  ? { text: [255, 255, 255], ink: [17, 17, 17], gold: [255, 196, 0], green: [46, 204, 113], red: [255, 71, 87] }
+  : { text: DARK_TEXT, ink: DARK_TEXT, gold: GOLD, green: GREEN, red: RED };
+
+// ---------- SETUP ----------
+const WIDTH = 800, HEIGHT = 600;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+ctx.scale(2, 2);
+const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const F = '"Lilita One","Arial Rounded MT Bold",Impact,sans-serif';
+
+const STATE_START = "START", STATE_GAME = "GAME", STATE_END = "END";
+let current_state = STATE_START, game_mode = null;
+let p1_score = 0, p2_score = 0, p1_choice = null, p2_choice = null;
+let round_result_text = "Select your option!", result_color = S.text, p2_hidden = false;
+let pop = 0;
+
+const R = (x, y, w, h) => ({ x, y, w, h });
+const start_buttons = { AI: R(150, 350, 220, 70), Friend: R(430, 350, 220, 70) };
+const game_buttons = { Rock: R(110, 430, 170, 130), Paper: R(315, 430, 170, 130), Scissors: R(520, 430, 170, 130) };
+const restart_button = R(290, 450, 220, 60);
+const hit = (r, p) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
+let mouse = { x: -1, y: -1 };
+
+// ---------- GAME LOGIC ----------
+function determine_round_winner(p1, p2) {
+  if (p1 === p2) { result_color = S.gold; return "It’s a Tie!"; }
+  if ((p1 === "Rock" && p2 === "Scissors") || (p1 === "Paper" && p2 === "Rock") || (p1 === "Scissors" && p2 === "Paper")) {
+    p1_score += 1; result_color = S.green;
+    return "Player 1 Wins the Round!";
+  }
+  p2_score += 1; result_color = S.red;
+  return `${game_mode === "AI" ? "Computer" : "Player 2"} Wins the Round!`;
+}
+function reset_game() {
+  p1_score = p2_score = 0; p1_choice = p2_choice = null;
+  round_result_text = "Select your option!"; result_color = S.text;
+  p2_hidden = false; current_state = STATE_START; game_mode = null;
+}
+
+// ---------- INPUT ----------
+function setMouse(e) {
+  const b = cv.getBoundingClientRect();
+  mouse = { x: (e.clientX - b.left) * WIDTH / b.width, y: (e.clientY - b.top) * HEIGHT / b.height };
+}
+cv.addEventListener("pointermove", setMouse);
+cv.addEventListener("pointerleave", () => mouse = { x: -1, y: -1 });
+cv.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") mouse = { x: -1, y: -1 }; });
+cv.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  setMouse(e);
+  if (current_state === STATE_START) {
+    for (const [mode, rect] of Object.entries(start_buttons)) {
+      if (hit(rect, mouse)) {
+        game_mode = mode; current_state = STATE_GAME; result_color = S.text;
+        round_result_text = mode === "Friend" ? "Player 1: Pick an option!" : "Select an option!";
+      }
+    }
+  } else if (current_state === STATE_GAME) {
+    for (const [choice, rect] of Object.entries(game_buttons)) {
+      if (!hit(rect, mouse)) continue;
+      if (game_mode === "AI") {
+        p1_choice = choice;
+        p2_choice = CHOICES[Math.floor(Math.random() * 3)];
+        round_result_text = determine_round_winner(p1_choice, p2_choice);
+        pop = 1;
+      } else if (game_mode === "Friend") {
+        if (p1_choice === null) {
+          p1_choice = choice; p2_hidden = true; result_color = S.text;
+          round_result_text = "Player 2: Pick your hidden option!"; pop = 1;
+        } else if (p2_choice === null) {
+          p2_choice = choice; p2_hidden = false;
+          round_result_text = determine_round_winner(p1_choice, p2_choice); pop = 1;
+        } else {
+          p1_choice = p2_choice = null; result_color = S.text;
+          round_result_text = "Player 1: Pick an option!";
+        }
+      }
+    }
+    if (p1_score >= winning_score || p2_score >= winning_score) current_state = STATE_END;
+  } else if (current_state === STATE_END) {
+    if (hit(restart_button, mouse)) reset_game();
+  }
+});
+
+// ---------- HANDS (drawn with shapes, so they always show) ----------
+const HANDS = {
+  Paper: { segs: [[-30, 6, -31, -22, 13], [-14, 6, -14, -36, 14], [2, 6, 2, -42, 14], [18, 6, 19, -36, 14], [33, 18, 49, -6, 14]],
+           body: [-34, 0, 66, 50, 20], lines: [[-22, -14, -22, 2], [-6, -24, -6, 2], [10, -24, 10, 2]] },
+  Rock: { segs: [[-25, -8, -25, -7.9, 18], [-8.5, -12, -8.5, -11.9, 18], [8.5, -12, 8.5, -11.9, 18], [25, -8, 25, -7.9, 18], [-26, 24, 12, 12, 16]],
+          body: [-34, -8, 68, 56, 22], lines: [[-17, -6, -17, 12], [0, -8, 0, 12], [17, -6, 17, 12]] },
+  Scissors: { segs: [[-8, 12, -24, -42, 13], [8, 12, 24, -40, 13], [30, 14, 30, 14.1, 15], [31, 30, 31, 30.1, 14], [-30, 28, -12, 18, 14]],
+              body: [-32, 10, 60, 42, 18], lines: [[-1, -12, -1, 14]] }
+};
+function hand(kind, cx, cy, s, skin = "#ffd23f", rot = 0) {
+  const h = HANDS[kind];
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(s, s);
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.fillStyle = ctx.strokeStyle = "rgba(0,0,0,.28)";                       // drop shadow
+  ctx.save(); ctx.translate(5, 6); outline(h); ctx.restore();
+  ctx.fillStyle = ctx.strokeStyle = "#111"; outline(h);                       // black outline
+  ctx.strokeStyle = skin; ctx.fillStyle = skin;                               // fill on top
+  for (const [a, b, c, d, w] of h.segs) { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+  ctx.beginPath(); ctx.roundRect(...h.body); ctx.fill();
+  ctx.strokeStyle = "#111"; ctx.lineWidth = 3;
+  for (const [a, b, c, d] of h.lines) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+  ctx.restore();
+}
+function outline(h) {
+  for (const [a, b, c, d, w] of h.segs) { ctx.lineWidth = w + 10; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+  ctx.lineWidth = 10; ctx.beginPath(); ctx.roundRect(...h.body); ctx.fill(); ctx.stroke();
+}
+function mystery(cx, cy, s, skin) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.arc(5, 6, 46, 0, 7); ctx.fill();
+  ctx.fillStyle = skin; ctx.strokeStyle = "#111"; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(0, 0, 46, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+  text("?", cx, cy + 2, 64 * s, "center", [17, 17, 17], { mid: true, plain: true });
+}
+
+// ---------- DRAWING HELPERS ----------
+function text(t, x, y, size, align = "left", col = S.text, o = {}) {
+  ctx.save();
+  ctx.textAlign = align; ctx.textBaseline = o.mid ? "middle" : "top";
+  let s = size; ctx.font = `${s}px ${F}`;
+  const w = ctx.measureText(t).width, maxW = o.maxW || 760;
+  if (w > maxW) { s = size * maxW / w; ctx.font = `${s}px ${F}`; }
+  if (POP_SKIN && !o.plain) {
+    ctx.lineJoin = "round";
+    if (o.fx) { ctx.lineWidth = s * .24; ctx.strokeStyle = "#111"; ctx.fillStyle = "#ff5d73"; ctx.strokeText(t, x + 4, y + 5); ctx.fillText(t, x + 4, y + 5); }
+    if (s >= 22) { ctx.lineWidth = s * .22; ctx.strokeStyle = "#111"; ctx.strokeText(t, x, y); }
+  }
+  ctx.fillStyle = rgb(col); ctx.fillText(t, x, y);
+  ctx.restore();
+}
+function rrect(r, rad, dx = 0, dy = 0) { ctx.beginPath(); ctx.roundRect(r.x + dx, r.y + dy, r.w, r.h, rad); }
+function button(r, label, rad, labelY) {
+  const h = hit(r, mouse), off = h ? 4 : 0;
+  ctx.save();
+  if (POP_SKIN) {
+    ctx.fillStyle = "#111"; rrect(r, rad, 7, 7); ctx.fill();                  // hard shadow
+    ctx.fillStyle = h ? "#ffe14d" : "#fff"; ctx.strokeStyle = "#111"; ctx.lineWidth = 4;
+    rrect(r, rad, off, off); ctx.fill(); ctx.stroke();
+  } else { ctx.fillStyle = rgb(h ? HOVER_WHITE : WHITE); rrect(r, rad); ctx.fill(); }
+  ctx.restore();
+  const ly = labelY ?? r.y + r.h / 2 + 1;
+  text(label, r.x + r.w / 2 + off, ly + off, 26, "center", POP_SKIN ? S.ink : S.text, { mid: true, maxW: r.w - 18, plain: true });
+}
+let dots = null;
+function background(t) {
+  ctx.fillStyle = rgb(BABY_BLUE); ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  if (!POP_SKIN) return;
+  ctx.fillStyle = "rgba(255,255,255,.28)";                                     // slow sunburst rays
+  const rot = t / 12000;
+  for (let i = 0; i < 24; i += 2) {
+    const a = i / 24 * 6.2832 + rot, b = (i + 1) / 24 * 6.2832 + rot;
+    ctx.beginPath(); ctx.moveTo(400, 300);
+    ctx.lineTo(400 + 900 * Math.cos(a), 300 + 900 * Math.sin(a));
+    ctx.lineTo(400 + 900 * Math.cos(b), 300 + 900 * Math.sin(b)); ctx.fill();
+  }
+  if (!dots) {                                                                 // halftone dots, drawn once
+    dots = document.createElement("canvas"); dots.width = WIDTH; dots.height = HEIGHT;
+    const d = dots.getContext("2d"); d.fillStyle = "rgba(60,130,200,.22)";
+    for (let y = 8; y < HEIGHT; y += 16) for (let x = 8 + (y / 16 % 2) * 8; x < WIDTH; x += 16) { d.beginPath(); d.arc(x, y, 2.4, 0, 7); d.fill(); }
+  }
+  ctx.drawImage(dots, 0, 0);
+}
+
+// ---------- DRAW ----------
+const P1 = "#ffd23f", P2 = "#ff8fab";
+function draw(t) {
+  background(t);
+  if (current_state === STATE_START) {
+    const bob = k => Math.sin(t / 380 + k) * 6;
+    hand("Rock", 250, 80 + bob(0), .7, P1, -.2);
+    hand("Paper", 400, 80 + bob(1.5), .7, P2, 0);
+    hand("Scissors", 550, 80 + bob(3), .7, P1, .2);
+    text("ROCK PAPER SCISSORS", WIDTH / 2, 150, 54, "center", S.text, { fx: true });
+    text("Choose Game Mode to Begin:", WIDTH / 2, 245, 28, "center");
+    text("Made by GERON", WIDTH / 2, 295, 20, "center", S.ink, { plain: true });
+    for (const [mode, rect] of Object.entries(start_buttons)) button(rect, mode === "AI" ? "vs Computer" : "vs Local Friend", 15);
+  } else if (current_state === STATE_GAME) {
+    const opp_name = game_mode === "AI" ? "Computer" : "Player 2";
+    text(`FIRST TO ${winning_score}`, WIDTH / 2, 14, 24, "center");
+    text(`${p1_score}   -   ${p2_score}`, WIDTH / 2, 40, 56, "center", S.text, { fx: true });
+    text("Player 1", WIDTH / 4, 112, 22, "center", S.ink, { plain: true });
+    text(opp_name, 3 * WIDTH / 4, 112, 22, "center", S.ink, { plain: true });
+    const k = 1 + .35 * pop * pop, wob = Math.sin(pop * 12) * pop * .25;
+    if (p1_choice) {
+      if (p2_hidden) mystery(WIDTH / 4, 215, 1.25 * k, P1); else hand(p1_choice, WIDTH / 4, 215, 1.25 * k, P1, wob);
+      text(p2_hidden ? "Locked In!" : p1_choice, WIDTH / 4, 282, 26, "center");
+      text("vs", WIDTH / 2, 200, 38, "center");
+    }
+    if (p2_choice) { hand(p2_choice, 3 * WIDTH / 4, 215, 1.25 * k, P2, -wob); text(p2_choice, 3 * WIDTH / 4, 282, 26, "center"); }
+    else if (p2_hidden) { mystery(3 * WIDTH / 4, 215, 1.25, P2); text("Choosing...", 3 * WIDTH / 4, 282, 26, "center"); }
+    text(round_result_text, WIDTH / 2, 330, 40, "center", result_color, { fx: true });
+    if (p1_choice && p2_choice) text("Click any button below to advance to next round", WIDTH / 2, 392, 20, "center", S.ink, { plain: true });
+    for (const [choice, rect] of Object.entries(game_buttons)) {
+      button(rect, choice, 14, rect.y + rect.h - 24);
+      const off = hit(rect, mouse) ? 4 : 0;
+      hand(choice, rect.x + rect.w / 2 + off, rect.y + 52 + off, .62, P1);
+    }
+  } else if (current_state === STATE_END) {
+    const opp_name = game_mode === "AI" ? "Computer" : "Player 2", won = p1_score >= winning_score;
+    text("TOURNAMENT OVER", WIDTH / 2, 90, 54, "center", S.text, { fx: true });
+    text(won ? "Player 1 is the Grand Champion!" : `${opp_name} is the Grand Champion!`, WIDTH / 2, 200, 34, "center", won ? S.green : S.red);
+    text(`Final Tournament Score: Player 1 [${p1_score}] | ${opp_name} [${p2_score}]`, WIDTH / 2, 320, 22, "center", S.ink, { plain: true });
+    button(restart_button, "Play Again", 15);
+  }
+}
+
+// ---------- MAIN LOOP ----------
+const clickable = () => current_state === STATE_START ? Object.values(start_buttons)
+  : current_state === STATE_GAME ? Object.values(game_buttons) : [restart_button];
+document.getElementById("hint").textContent = "Click the buttons to play. First to " + winning_score + " round wins takes the tournament.";
+let last = performance.now();
+function frame(now) {
+  pop = Math.max(0, pop - (now - last) / 400); last = now;
+  draw(now);
+  cv.style.cursor = clickable().some(r => hit(r, mouse)) ? "pointer" : "default";
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

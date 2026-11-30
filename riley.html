@@ -1,0 +1,312 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Dodgeball Survival</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&display=swap">
+<style>
+  /* Layout: one centred game screen with a short header above and a rules strip below.
+     Single dark look by choice (arcade screen); every colour is set explicitly. */
+  :root {
+    --ink: #0a0e1f;
+    --panel: #11172e;
+    --line: #26305a;
+    --text: #eef1ff;
+    --muted: #9aa5d6;
+    --blue: #386aff;
+    --red: #d31d2c;
+    --display: "Space Grotesk", system-ui, sans-serif;
+    --body: "Inter", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--body);
+    padding-block: 24px 32px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  main { max-width: 900px; margin: 0 auto; display: grid; gap: 16px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
+  h1 { font-family: var(--display); font-size: 1.75rem; line-height: 1.1; margin: 0; text-wrap: balance; }
+  .keys { color: var(--muted); font-size: 0.9rem; margin: 0; }
+  kbd {
+    font-family: var(--display); font-size: 0.8rem; color: var(--text);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px;
+  }
+  .stage {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+  }
+  canvas { display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: 4px; cursor: pointer; outline: none; }
+  canvas:focus-visible { box-shadow: 0 0 0 2px var(--blue); }
+  .rules { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.9rem; }
+  .rules b { color: var(--text); font-family: var(--display); font-weight: 700; font-variant-numeric: tabular-nums; }
+</style>
+
+<main>
+  <header>
+    <h1>Dodgeball Survival</h1>
+    <p class="keys">Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys</p>
+  </header>
+  <div class="stage">
+    <canvas id="game" width="600" height="400" tabindex="0" aria-label="Dodgeball Survival game"></canvas>
+  </div>
+  <ul class="rules" id="rules"></ul>
+</main>
+
+<script>
+/* ===== The student's game, ported from Python (pygame) to JavaScript. =====
+   The logic follows the original line by line. Only the colours and the
+   look of the screen have been polished. */
+
+// ---------- SETTINGS (change these!) ----------
+const PLAYER_COLOR = [56, 106, 255];
+const PLAYER_SHAPE = "square";      // "square" or "circle"
+const PLAYER_SPEED = 5;
+const BG = [0, 0, 0];
+const COIN_COLOR = [255, 200, 0];   // (not used in the original game)
+const TEXT = [255, 255, 255];
+const LIVES = 5;
+const SHOW_LIVES = true;
+const BALL_COUNT = 5;          // balls on level 1 (+1 each level)
+const BALL_SPEED = 3;          // speed on level 1 (faster each level)
+const BALL_COLOR = [211, 29, 44];
+const BALL_RADIUS = 10;
+const SURVIVE_SECONDS = 30;     // seconds to survive per level
+const NUM_LEVELS = 5;
+const SHOW_TIMER = true;
+const WALL_COLOR = [0, 0, 0];
+const BORDER = 3;      // border wall thickness, 0 = no walls
+
+// ---------- Polished look (colours only, no logic) ----------
+const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+const LOOK = {
+  bgTop: "#0d1330", bgBottom: "#070a1a", grid: "rgba(120,140,255,0.06)",
+  wall: "#5b6fe0", ballGlow: "rgba(255,70,90,0.85)", playerGlow: "rgba(90,140,255,0.9)",
+  text: rgb(TEXT), panel: "rgba(7,10,26,0.82)", panelLine: "rgba(120,140,255,0.35)"
+};
+
+// ---------- SETUP ----------
+const W = 600, H = 400;
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const FONT = '700 24px "Space Grotesk", system-ui, sans-serif';
+let state = "ready";   // "ready" (waiting for a key), "play", "next" (level done), "win" or "lose"
+let level = 1;
+const arena = { left: BORDER, top: BORDER, right: W - BORDER, bottom: H - BORDER };  // the space inside the walls
+const BX = BORDER + 10;
+let hit_until = 0;
+let player, lives, balls = [], ball_speed, start_ms = 0, elapsed = 0;
+
+const now = () => performance.now();
+const randint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const choice = arr => arr[Math.floor(Math.random() * arr.length)];
+
+function start_level(n) {
+  level = n;
+  ball_speed = BALL_SPEED + (n - 1);
+  player.x = Math.floor(W / 2) - Math.floor(player.w / 2);   // player.center = (W // 2, H // 2)
+  player.y = Math.floor(H / 2) - Math.floor(player.h / 2);
+  balls = [];
+  for (let i = 0; i < BALL_COUNT + n - 1; i++) {
+    const x = randint(BALL_RADIUS + BORDER, 150);           // start on the left, away from you
+    const y = randint(BALL_RADIUS + BORDER, H - BALL_RADIUS - BORDER);
+    balls.push([x, y, choice([-1, 1]) * ball_speed, choice([-1, 1]) * ball_speed * 0.75]);
+  }
+  hit_until = 0; elapsed = 0; state = "play";
+  start_ms = now();
+}
+
+function new_game() {
+  player = { x: W / 2 - 20, y: H / 2 - 20, w: 30, h: 30 };
+  lives = LIVES;
+  start_level(1);
+}
+
+// Keys
+const down = new Set();
+const pressed = (...codes) => codes.some(c => down.has(c));
+
+function update() {
+  const t = now();
+  elapsed = Math.floor((t - start_ms) / 1000);
+  player.x += (pressed("ArrowRight", "KeyD") - pressed("ArrowLeft", "KeyA")) * PLAYER_SPEED;
+  player.y += (pressed("ArrowDown", "KeyS") - pressed("ArrowUp", "KeyW")) * PLAYER_SPEED;
+  // player.clamp_ip(arena)
+  player.x = Math.max(arena.left, Math.min(player.x, arena.right - player.w));
+  player.y = Math.max(arena.top, Math.min(player.y, arena.bottom - player.h));
+  const R = BALL_RADIUS;
+  const L = arena.left, T = arena.top, Rt = arena.right, B = arena.bottom;
+  for (const b of balls) {
+    b[0] += b[2];
+    b[1] += b[3];
+    if (b[0] - R < L) { b[0] = L + R; b[2] = Math.abs(b[2]); }
+    if (b[0] + R > Rt) { b[0] = Rt - R; b[2] = -Math.abs(b[2]); }
+    if (b[1] - R < T) { b[1] = T + R; b[3] = Math.abs(b[3]); }
+    if (b[1] + R > B) { b[1] = B - R; b[3] = -Math.abs(b[3]); }
+    const px = Math.max(player.x, Math.min(b[0], player.x + player.w));     // closest point on the player
+    const py = Math.max(player.y, Math.min(b[1], player.y + player.h));
+    const dx = b[0] - px, dy = b[1] - py;
+    const d = Math.hypot(dx, dy);
+    if (d < R) {
+      const [nx, ny] = d ? [dx / d, dy / d] : [1, 0];
+      const dot = b[2] * nx + b[3] * ny;
+      if (dot < 0) {                      // bounce off the player
+        b[2] -= 2 * dot * nx;
+        b[3] -= 2 * dot * ny;
+      }
+      b[0] += nx * (R - d);
+      b[1] += ny * (R - d);
+      if (t > hit_until) {              // 1 second of safety after a hit
+        lives -= 1;
+        hit_until = t + 1000;
+      }
+    }
+  }
+  if (lives <= 0) state = "lose";
+  else if (elapsed >= SURVIVE_SECONDS) level_done();
+}
+
+function level_done() {
+  state = level < NUM_LEVELS ? "next" : "win";
+}
+
+// ---------- DRAW ----------
+function drawBackground() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, LOOK.bgTop); g.addColorStop(1, LOOK.bgBottom);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = LOOK.grid; ctx.lineWidth = 1; ctx.beginPath();
+  for (let x = 50; x < W; x += 50) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+  for (let y = 50; y < H; y += 50) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
+  ctx.stroke();
+}
+
+function drawBall(b) {
+  ctx.save();
+  ctx.shadowColor = LOOK.ballGlow; ctx.shadowBlur = 14;
+  const g = ctx.createRadialGradient(b[0] - 3, b[1] - 3, 1, b[0], b[1], BALL_RADIUS);
+  g.addColorStop(0, "#ff6b78"); g.addColorStop(1, rgb(BALL_COLOR));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(Math.trunc(b[0]), Math.trunc(b[1]), BALL_RADIUS, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function draw_player() {
+  ctx.save();
+  ctx.shadowColor = LOOK.playerGlow; ctx.shadowBlur = 16;
+  ctx.fillStyle = rgb(PLAYER_COLOR);
+  if (PLAYER_SHAPE === "circle") {
+    ctx.beginPath();
+    ctx.arc(player.x + player.w / 2, player.y + player.h / 2, Math.floor(player.w / 2), 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillRect(player.x, player.y, player.w, player.h);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,0.22)";           // soft highlight on the top edge
+    ctx.fillRect(player.x, player.y, player.w, 3);
+  }
+  ctx.restore();
+}
+
+function hud(lines, x = 10, y = 10) {
+  ctx.font = FONT; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillStyle = LOOK.text;
+  ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 4;
+  for (const t of lines) { ctx.fillText(t, x, y); y += 30; }
+  ctx.shadowBlur = 0;
+}
+
+function overlay(msg, sub = "Press R to play again") {
+  ctx.fillStyle = LOOK.panel; ctx.fillRect(0, H / 2 - 62, W, 124);
+  ctx.fillStyle = LOOK.panelLine; ctx.fillRect(0, H / 2 - 62, W, 1); ctx.fillRect(0, H / 2 + 61, W, 1);
+  ctx.font = '700 32px "Space Grotesk", system-ui, sans-serif';
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = LOOK.text;
+  ctx.fillText(msg, W / 2, H / 2 - 15);
+  ctx.font = '500 20px "Space Grotesk", system-ui, sans-serif';
+  ctx.fillStyle = "#b8c2f2";
+  ctx.fillText(sub, W / 2, H / 2 + 24);
+}
+
+function end_screens() {
+  if (state === "ready") overlay("Dodge the balls!", "Press any key or click to start");
+  else if (state === "next") overlay(`Level ${level} complete!`, "Press ENTER for the next level");
+  else if (state === "win") overlay(NUM_LEVELS > 1 ? "You beat the game!" : "You Win!");
+  else if (state === "lose") overlay("Game Over");
+}
+
+function draw() {
+  drawBackground();
+  for (const b of balls) drawBall(b);
+  const t = now();
+  if (t > hit_until || Math.floor(t / 100) % 2) draw_player();        // blinks while safe
+  if (BORDER > 0) {
+    ctx.strokeStyle = LOOK.wall; ctx.lineWidth = BORDER;
+    ctx.strokeRect(BORDER / 2, BORDER / 2, W - BORDER, H - BORDER);
+  }
+  const lines = [];
+  if (SHOW_LIVES) lines.push(`Lives: ${lives}`);
+  if (SHOW_TIMER) lines.push(`Survive: ${Math.max(0, SURVIVE_SECONDS - elapsed)}s`);
+  if (NUM_LEVELS > 1) lines.push(`Level ${level}/${NUM_LEVELS}`);
+  hud(lines, BX, BX);
+  end_screens();
+}
+
+// ---------- INPUT ----------
+function advance() {   // the actions the original bound to R and ENTER/SPACE
+  if (state === "ready") { start_ms = now(); elapsed = 0; state = "play"; }
+  else if (state === "next") start_level(level + 1);
+  else if (state === "win" || state === "lose") new_game();
+}
+const GAME_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"];
+window.addEventListener("keydown", e => {
+  if (GAME_KEYS.includes(e.code)) e.preventDefault();
+  down.add(e.code);
+  if (e.repeat) return;
+  if (state === "ready") advance();
+  else if (e.code === "KeyR" && (state === "win" || state === "lose")) new_game();
+  else if ((e.code === "Enter" || e.code === "Space") && state === "next") start_level(level + 1);
+});
+window.addEventListener("keyup", e => down.delete(e.code));
+window.addEventListener("blur", () => down.clear());
+canvas.addEventListener("pointerdown", () => { canvas.focus(); advance(); });
+
+// ---------- SIZE (sharp on any screen) ----------
+let k = 1;
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.clientWidth || W;
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssW * dpr * H / W);
+  k = canvas.width / W;
+}
+window.addEventListener("resize", resize);
+
+// ---------- MAIN LOOP (fixed 60 updates a second, like clock.tick(60)) ----------
+new_game();
+state = "ready";
+resize();
+let last = now(), acc = 0;
+const STEP = 1000 / 60;
+function frame() {
+  const t = now();
+  acc = Math.min(acc + (t - last), STEP * 5);
+  last = t;
+  while (acc >= STEP) { if (state === "play") update(); acc -= STEP; }
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Rules strip, built from the settings above
+document.getElementById("rules").innerHTML = [
+  `<b>${LIVES}</b> lives`,
+  `Survive <b>${SURVIVE_SECONDS}s</b> per level`,
+  `<b>${NUM_LEVELS}</b> levels`,
+  `Level 1 has <b>${BALL_COUNT}</b> balls, +1 each level`
+].map(s => `<li>${s}</li>`).join("");
+</script>
+
+</body></html>

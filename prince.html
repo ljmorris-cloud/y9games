@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NUMBER CHALLENGE</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{--bg:#0c1117;--panel:#141c26;--line:#ffffff1f;--ink:#e9f1fb;--dim:#8da0b5;--acc:#37f2c3;--acc2:#4d8bff;--hi:#ff8a5c;--lo:#6cb6ff;--win:#37f2c3;--lose:#ff6b7a;--tile:#1b2633;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef3f8;--panel:#ffffff;--line:#0c11171f;--ink:#0f1b2a;--dim:#51657a;--acc:#00a37f;--acc2:#2f64d8;--hi:#d4521c;--lo:#1f74c4;--win:#00946f;--lose:#d42c3d;--tile:#e5ecf4;color-scheme:light}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background-image:radial-gradient(circle at 20% 0%,#37f2c322,transparent 45%),radial-gradient(circle at 90% 100%,#4d8bff2a,transparent 45%);background-attachment:fixed}
+.app{width:100%;max-width:520px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 12px 40px #0004}
+h1{margin:0;text-align:center;font:700 clamp(24px,7vw,36px) 'Space Mono',monospace;letter-spacing:.12em;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro{margin:6px 0 0;text-align:center;color:var(--dim);font-size:15px}
+details{color:var(--dim);font-size:14px}
+summary{cursor:pointer;font-weight:600;color:var(--ink)}
+details ul{margin:8px 0 0;padding-left:20px;line-height:1.6}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 14px 'Space Mono',monospace}
+.bars{display:flex;gap:6px;flex:1;max-width:200px}
+.bars i{flex:1;height:10px;border-radius:99px;background:var(--acc);transition:background .3s,opacity .3s}
+.bars i.used{background:var(--tile);opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.tile{font:700 18px 'Space Mono',monospace;color:var(--ink);background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:12px 0;cursor:pointer;transition:transform .12s,opacity .2s,background .2s}
+.tile:hover:not(:disabled),.tile:focus-visible{transform:translateY(-3px);border-color:var(--acc);outline:none}
+.tile:disabled{cursor:default}
+.tile.out{opacity:.22}
+.tile.high{background:var(--hi);color:#111;opacity:1}
+.tile.low{background:var(--lo);color:#111;opacity:1}
+.tile.win{background:var(--win);color:#06231b;opacity:1;transform:scale(1.1)}
+.row{display:flex;gap:10px}
+input{flex:1 1 0;width:0;min-width:0;font:700 24px 'Space Mono',monospace;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--tile);color:var(--ink)}
+input:focus{outline:none;border-color:var(--acc)}
+.btn{font:700 16px 'Space Grotesk',sans-serif;color:#06231b;background:var(--acc);border:0;border-radius:14px;padding:12px 22px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:hover,.btn:focus-visible{outline:3px solid #37f2c366;outline-offset:2px}
+.msg{min-height:58px;display:grid;place-items:center;text-align:center;font-weight:700;font-size:20px}
+.msg small{display:block;font-weight:500;font-size:14px;color:var(--dim);margin-top:2px}
+.msg.high{color:var(--hi)}.msg.low{color:var(--lo)}.msg.err{color:var(--lose);font-size:16px}.msg.win{color:var(--win)}.msg.lose{color:var(--lose)}
+.pop{animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.hide{display:none!important}
+@media(prefers-reduced-motion:reduce){.pop,.shake{animation:none}.tile,.bars i{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <div>
+    <h1 id="title"></h1>
+    <p class="intro" id="intro"></p>
+  </div>
+  <details class="card" open><summary>How to play</summary><ul id="instr"></ul></details>
+
+  <section class="card" style="display:grid;gap:14px">
+    <div class="meta"><span id="count"></span><div class="bars" id="bars" aria-hidden="true"></div></div>
+    <div class="grid" id="grid"></div>
+    <div class="row" id="inputRow">
+      <input id="guess" inputmode="numeric" autocomplete="off" placeholder="Your guess" aria-label="Your guess">
+      <button class="btn" id="go">Guess</button>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="row hide" id="endRow" style="justify-content:center">
+      <button class="btn" id="yes">Play again</button><button class="btn alt" id="no">No thanks</button>
+    </div>
+  </section>
+</main>
+
+<script>
+// ===== SETTINGS (from the Python BLOCK A) =====
+const GAME_TITLE = "NUMBER CHALLENGE";
+const MIN_NUMBER = 1, MAX_NUMBER = 20, MAX_GUESSES = 5;
+const INSTRUCTIONS = [
+  "I am thinking of a number.",
+  "Can you guess it before you run out of guesses?",
+  "I will tell you if your guess is too high or too low."
+];
+const TOO_HIGH_MESSAGE = "Too high!";
+const TOO_LOW_MESSAGE = "Too low!";
+const WIN_MESSAGE = "You guessed it!";
+const LOSE_MESSAGE = "You ran out of guesses.";
+const GOODBYE_MESSAGE = "Thanks for playing!";
+
+let secret, used, over, marks;
+const $ = id => document.getElementById(id);
+const msg = (html, cls) => { const m=$("msg"); m.className="msg "+(cls||""); m.innerHTML=html; void m.offsetWidth; m.classList.add("pop"); };
+
+function render(){
+  $("count").textContent = over ? "Game over" : `Guess ${used + 1} of ${MAX_GUESSES}`;
+  $("bars").innerHTML = Array.from({length:MAX_GUESSES},(_,i)=>`<i class="${i<used?'used':''}"></i>`).join("");
+  const showGrid = MAX_NUMBER - MIN_NUMBER < 60;
+  $("grid").classList.toggle("hide", !showGrid);
+  if (showGrid){
+    let lo = MIN_NUMBER, hi = MAX_NUMBER;
+    Object.entries(marks).forEach(([n,t]) => { n=+n; if(t==="low") lo=Math.max(lo,n+1); if(t==="high") hi=Math.min(hi,n-1); });
+    $("grid").innerHTML = Array.from({length:MAX_NUMBER-MIN_NUMBER+1},(_,i)=>{
+      const n = MIN_NUMBER + i, t = marks[n], out = !t && (n < lo || n > hi);
+      return `<button class="tile ${t||''} ${out?'out':''}" data-n="${n}" ${over||t||out?'disabled':''}>${n}</button>`;
+    }).join("");
+    document.querySelectorAll(".tile").forEach(b => b.onclick = () => submit(b.dataset.n));
+  }
+  $("inputRow").classList.toggle("hide", over);
+  $("endRow").classList.toggle("hide", !over);
+}
+
+function newGame(){
+  secret = MIN_NUMBER + Math.floor(Math.random()*(MAX_NUMBER-MIN_NUMBER+1));
+  used = 0; over = false; marks = {};
+  msg(`I am thinking of a number from ${MIN_NUMBER} to ${MAX_NUMBER}.`, "");
+  $("guess").value = ""; render(); $("guess").focus();
+}
+
+function err(text){
+  msg(text, "err"); const r=$("inputRow"); r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake"); $("guess").select();
+}
+
+function submit(raw){
+  if (over) return;
+  raw = String(raw).trim();
+  if (!/^-?\d+$/.test(raw)) return err("Please type a whole number.");
+  const g = parseInt(raw, 10);
+  if (g < MIN_NUMBER || g > MAX_NUMBER) return err(`Please guess a number from ${MIN_NUMBER} to ${MAX_NUMBER}.`);
+  used++;
+  if (g === secret){
+    over = true; marks[g] = "win";
+    msg(`${WIN_MESSAGE}<small>You needed ${used} guess${used===1?"":"es"}.</small>`, "win");
+  } else {
+    marks[g] = g > secret ? "high" : "low";
+    if (used >= MAX_GUESSES){
+      over = true;
+      msg(`${LOSE_MESSAGE}<small>The secret number was ${secret}</small>`, "lose");
+    } else {
+      msg(`${g > secret ? TOO_HIGH_MESSAGE : TOO_LOW_MESSAGE}<small>Guesses left: ${MAX_GUESSES - used}</small>`, g > secret ? "high" : "low");
+    }
+  }
+  $("guess").value = ""; render();
+  if (!over) $("guess").focus(); else $("yes").focus();
+}
+
+function goodbye(){
+  msg(GOODBYE_MESSAGE, "win");
+  $("endRow").innerHTML = `<button class="btn" id="again">Start over</button>`;
+  $("again").onclick = () => { location.hash = ""; resetEnd(); newGame(); };
+  $("again").focus();
+}
+function resetEnd(){
+  $("endRow").innerHTML = `<button class="btn" id="yes">Play again</button><button class="btn alt" id="no">No thanks</button>`;
+  bindEnd();
+}
+function bindEnd(){ $("yes").onclick = newGame; $("no").onclick = goodbye; }
+
+$("title").textContent = GAME_TITLE;
+$("intro").textContent = `Guess the number from ${MIN_NUMBER} to ${MAX_NUMBER} in ${MAX_GUESSES} tries.`;
+$("instr").innerHTML = INSTRUCTIONS.map(l=>`<li>${l}</li>`).join("");
+$("go").onclick = () => submit($("guess").value);
+$("guess").onkeydown = e => { if (e.key === "Enter") submit($("guess").value); };
+bindEnd(); newGame();
+</script>
+</body>
+</html>

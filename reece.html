@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RPS Cup Roulette</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#120c0e;--panel:#1d1517;--line:#ffffff1c;--ink:#f6eef0;--dim:#a99a9e;--red:#ff4d4d;--red2:#c21818;--green:#00ff66;--gold:#ffd24a;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#fbeeee;--panel:#ffffff;--line:#3a1a1a22;--ink:#2a1214;--dim:#76575b;--red:#d62b2b;--red2:#a31212;--green:#0a9a46;--gold:#a87500;color-scheme:light}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif}
+body{min-height:100vh;padding:18px 14px 40px;background-image:radial-gradient(circle at 50% -10%,#ff4d4d33,transparent 55%);background-attachment:fixed}
+.app{max-width:640px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+h1{margin:0;text-align:center;font:400 clamp(24px,7vw,38px)/1.15 'Bungee',Impact,sans-serif;color:var(--red);text-shadow:0 0 22px #ff4d4d66}
+.status{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-align:center;font-weight:700;line-height:1.45;white-space:pre-line;min-height:70px;display:grid;place-items:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 12px 40px #0006}
+.hide{display:none!important}
+.form{display:grid;gap:12px;text-align:center}
+.form label{font-weight:700;font-size:14px;display:grid;gap:6px}
+.in{font:600 16px 'Inter';text-align:center;padding:11px;border-radius:12px;border:2px solid var(--line);background:#0000002e;color:var(--ink);width:100%;min-width:0}
+.in:focus{outline:none;border-color:var(--red)}
+.cfg{border:1px solid var(--green);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:10px;align-items:center;text-align:left}
+.cfg legend{color:var(--green);font-weight:700;padding:0 8px}
+.cfg span{font-size:14px}
+.btn{font:700 17px 'Inter',sans-serif;border:0;border-radius:14px;padding:14px 20px;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--red),var(--red2));box-shadow:0 5px 0 #7a0e0e}
+.btn.go{background:linear-gradient(135deg,#00ff66,#00c853);color:#00210f;box-shadow:0 5px 0 #00763a;font-size:18px}
+.btn.alt{background:#ffffff14;box-shadow:none;border:1px solid var(--line);color:var(--ink)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #0006}
+.btn:focus-visible{outline:3px solid #ffd24a99;outline-offset:2px}
+.rps{text-align:center;display:grid;gap:10px}
+.rps h2{margin:0;font-size:20px}
+.rps small{color:var(--dim);font-style:italic}
+.picks{display:flex;gap:14px;justify-content:center;margin-top:6px}
+.pick{font-size:clamp(34px,10vw,48px);width:clamp(76px,22vw,100px);aspect-ratio:1;border-radius:20px;border:1px solid var(--line);background:#ffffff10;cursor:pointer;transition:transform .15s,border-color .15s}
+.pick:hover,.pick:focus-visible{transform:translateY(-5px) rotate(-3deg);border-color:var(--red);outline:none}
+.locked{color:var(--green);font-weight:700;min-height:1.4em}
+.cups{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.cup{position:relative;border:0;padding:0;cursor:default;aspect-ratio:3/4;background:none;color:#fff;font:700 clamp(11px,3vw,15px) 'Inter';filter:drop-shadow(0 4px 4px #0006)}
+.cup i{position:absolute;inset:0;clip-path:polygon(6% 0,94% 0,80% 100%,20% 100%);background:repeating-linear-gradient(90deg,#8c1111 0 12px,#a31515 12px 24px);transition:background .2s,transform .15s}
+.cup span{position:relative;display:grid;place-items:center;height:100%;padding-top:6%;line-height:1.1}
+.cup.on{cursor:pointer}
+.cup.on i{background:repeating-linear-gradient(90deg,#ff3333 0 12px,#e02020 12px 24px)}
+.cup.on:hover i,.cup.on:focus-visible i{transform:translateY(-6px)}
+.cup.on:focus-visible{outline:none}
+.cup.safe i{background:#444}.cup.safe{opacity:.7}
+.cup.bomb i{background:#ff7a1a;animation:boom .6s}
+.cup:disabled{cursor:default}
+@keyframes boom{0%{transform:scale(.6)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
+.overlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:18px;background:#000b}
+.overlay.open{display:flex}
+.modal{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px 20px;text-align:center;display:grid;gap:14px;animation:flip .45s}
+.modal h3{margin:0;font:400 20px 'Bungee',sans-serif;color:var(--gold)}
+.modal p{margin:0;line-height:1.5;white-space:pre-line}
+.modal .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@keyframes flip{from{transform:rotateY(90deg) scale(.8);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.modal,.cup.bomb i{animation:none}.pick,.cup i{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>🏆 RPS Cup Roulette 💣</h1>
+  <div class="status" id="status" aria-live="polite">Configure your custom game rules and click START below!</div>
+
+  <section class="card form" id="setup">
+    <label>Player 1 Name:<input class="in" id="n1" value="Player 1" maxlength="20"></label>
+    <label>Player 2 Name:<input class="in" id="n2" value="Player 2" maxlength="20"></label>
+    <fieldset class="cfg"><legend>Custom Game Settings</legend>
+      <span>Total Cups (16-40):</span><input class="in" id="cupsIn" type="number" min="16" max="40" value="16">
+      <span>Number of Bombs (1-10):</span><input class="in" id="bombsIn" type="number" min="1" max="10" value="1">
+    </fieldset>
+    <button class="btn go" id="start">👉 CLICK TO START GAME 👈</button>
+  </section>
+
+  <section class="card rps hide" id="rps">
+    <h2 id="rpsTitle"></h2>
+    <small>Pass the device. Don't look at choices!</small>
+    <div class="picks" id="picks">
+      <button class="pick" data-c="🪨" aria-label="Rock">🪨</button>
+      <button class="pick" data-c="📄" aria-label="Paper">📄</button>
+      <button class="pick" data-c="✂️" aria-label="Scissors">✂️</button>
+    </div>
+    <div class="locked" id="locked"></div>
+  </section>
+
+  <section class="cups hide" id="cups" aria-label="Cups"></section>
+</main>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+
+<script>
+// ===== STATE (from Reece's Python class) =====
+let S = {gen:0};
+const $ = id => document.getElementById(id);
+const status = t => $("status").textContent = t;
+const later = (ms, fn) => { const g = S.gen; setTimeout(() => { if (g === S.gen) fn(); }, ms); };
+
+function modal(title, body, buttons){            // replaces tkinter messagebox
+  return new Promise(res => {
+    $("modal").innerHTML = `<h3>${title}</h3><p>${body}</p><div class="row">${buttons.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${b.label}</button>`).join("")}</div>`;
+    $("overlay").classList.add("open");
+    $("modal").querySelectorAll("button").forEach(b => b.onclick = () => { $("overlay").classList.remove("open"); res(buttons[+b.dataset.i].value); });
+    $("modal").querySelector("button").focus();
+  });
+}
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+
+// ===== SETUP / START =====
+function startGame(){
+  S.gen++;
+  S.p1 = $("n1").value.trim() || "Player 1";
+  S.p2 = $("n2").value.trim() || "Player 2";
+  let cups = parseInt($("cupsIn").value, 10), bombs = parseInt($("bombsIn").value, 10);
+  if (isNaN(cups)) cups = 16; if (isNaN(bombs)) bombs = 1;
+  cups = Math.min(40, Math.max(16, cups)); bombs = Math.min(10, Math.max(1, bombs));   // keeps settings in range
+  if (bombs >= cups) bombs = cups - 1;
+  S.cups = cups; S.bombs = new Set(shuffle([...Array(cups).keys()]).slice(0, bombs));
+  S.active = Array(cups).fill(true); S.phase = "rps"; S.need = 1; S.picked = 0;
+  $("setup").classList.add("hide");
+  const box = $("cups"); box.classList.remove("hide");
+  box.innerHTML = S.active.map((_,i)=>`<button class="cup" data-i="${i}" disabled aria-label="Cup ${i+1}"><i></i><span>🥤<br>${i+1}</span></button>`).join("");
+  box.querySelectorAll(".cup").forEach(b => b.onclick = () => pickCup(+b.dataset.i));
+  startRps();
+}
+
+// ===== ROCK PAPER SCISSORS =====
+function startRps(){
+  S.phase = "rps"; S.stage = 0; S.c1 = S.c2 = "";
+  setCups(false); $("rps").classList.remove("hide"); $("locked").textContent = ""; updateRps();
+}
+function updateRps(){
+  const who = S.stage === 0 ? S.p1 : S.p2;
+  $("rpsTitle").textContent = `👉 ${who}'s Turn 👈`;
+  status(`RPS Match: Waiting for ${who} to pick...`);
+}
+function submitRps(c){
+  if (S.stage === 0){ S.c1 = c; S.stage = 1; $("locked").textContent = `${S.p1} locked in ✔`; updateRps(); }
+  else if (S.stage === 1){ S.c2 = c; S.stage = 2; evaluateRps(); }
+}
+function evaluateRps(){
+  $("rps").classList.add("hide");
+  const res = `${S.p1} picked ${S.c1}. ${S.p2} picked ${S.c2}.\n`;
+  if (S.c1 === S.c2){ status(res + "It's a TIE! Redoing Rock Paper Scissors..."); return later(2000, startRps); }
+  const p1wins = (S.c1==="🪨"&&S.c2==="✂️")||(S.c1==="📄"&&S.c2==="🪨")||(S.c1==="✂️"&&S.c2==="📄");
+  S.loser = p1wins ? S.p2 : S.p1;
+  chanceCard(res);
+}
+
+// ===== CHANCE CARD =====
+async function chanceCard(res){
+  const g = S.gen;
+  const answer = await modal("🃏 Chance Card Opportunity 🃏",
+    `${S.loser} lost the RPS round!\n\nDo you want to draw a random Chance Card?\n(Choosing 'No' means you safely pick 1 cup like normal.)`,
+    [{label:"Yes, draw!", value:true}, {label:"No, pick 1 cup", value:false, cls:"alt"}]);
+  if (g !== S.gen) return;
+  S.phase = "cup"; S.picked = 0;
+  if (answer){
+    const card = [
+      {name:"🍀 Skip Turn (Good Card!)", penalty:0, msg:"You drew a safe pass! You must pick 0 cups this round."},
+      {name:"💀 Double Trouble (Bad Card!)", penalty:2, msg:"Unlucky! You must pick 2 cups this round."},
+      {name:"🌋 Triple Jeopardy (Very Bad Card!)", penalty:3, msg:"Terrible luck! You must pick 3 cups this round."}
+    ][Math.floor(Math.random()*3)];
+    S.need = card.penalty;
+    await modal("Card Drawn", `${card.name}\n\n${card.msg}`, [{label:"OK", value:true}]);
+    if (g !== S.gen) return;
+    if (S.need === 0){ status(`${res}✨ ${S.loser} drew a Skip Card and survived without picking!`); return later(2000, startRps); }
+  } else S.need = 1;
+  status(`${res}❌ ${S.loser} must safely clear ${S.need} cup(s). (${S.picked}/${S.need} picked)`);
+  setCups(true);
+}
+
+// ===== CUPS =====
+function setCups(on){
+  document.querySelectorAll(".cup").forEach((b,i) => { const live = S.active[i]; b.disabled = !(on && live); b.classList.toggle("on", on && live); });
+}
+async function pickCup(i){
+  if (S.phase !== "cup" || !S.active[i]) return;
+  const g = S.gen, b = document.querySelectorAll(".cup")[i];
+  S.active[i] = false;
+  if (S.bombs.has(i)){
+    b.classList.add("bomb"); b.querySelector("span").innerHTML = "💥"; b.disabled = true; setCups(false);
+    const winner = S.loser === S.p1 ? S.p2 : S.p1;
+    const end = `💥 BOOM!!! 💥\n\nCup ${i+1} held a hidden bomb!\n${S.loser} exploded.\n\n🏆 ${winner} WINS THE GAME!`;
+    status(end); S.phase = "over";
+    await modal("Game Over", end, [{label:"Play again", value:true}]);
+    return resetGame();
+  }
+  b.classList.add("safe"); b.querySelector("span").innerHTML = "💨"; b.disabled = true; b.classList.remove("on");
+  S.picked++;
+  const remainingSafe = S.active.filter((a,k) => a && !S.bombs.has(k)).length;
+  if (remainingSafe === 0){
+    const end = "🎉 Incredible Game! 🎉\n\nAll safe cups cleared! Only hidden bombs remain.\n\n🏆 BOTH PLAYERS SURVIVED A DRAW!";
+    status(end); S.phase = "over"; setCups(false);
+    await modal("Game Over", end, [{label:"Play again", value:true}]);
+    return resetGame();
+  }
+  if (S.picked < S.need) status(`❌ ${S.loser} has more penalty cups! (${S.picked}/${S.need} picked)`);
+  else { status("💨 Safe! Next Rock Paper Scissors round incoming..."); setCups(false); later(1800, startRps); }
+}
+
+function resetGame(){
+  S.gen++; S.phase = "setup";
+  $("cups").classList.add("hide"); $("cups").innerHTML = ""; $("rps").classList.add("hide");
+  status("Configure your custom game and click START below!");
+  $("setup").classList.remove("hide");
+}
+
+$("start").onclick = startGame;
+document.querySelectorAll(".pick").forEach(b => b.onclick = () => submitRps(b.dataset.c));
+</script>
+</body>
+</html>

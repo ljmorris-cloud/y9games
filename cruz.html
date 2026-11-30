@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>NEON PONG — Arcade</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Inter:wght@400;500;600;700&display=swap');
+  :root { color-scheme: dark; --cyan:#4de7ff; --pink:#ff547a; --gold:#ffd166; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; display:grid; place-items:center; padding:24px;
+    color:#eaf5ff; font-family:Inter,system-ui,sans-serif;
+    background: radial-gradient(ellipse at 50% 12%, #172d51 0%, #091324 46%, #050812 100%);
+  }
+  .shell { width:min(100%,1000px); }
+  .top { display:flex; justify-content:space-between; align-items:end; gap:16px; margin:0 0 16px; }
+  .brand { font:800 clamp(22px,4vw,34px) Orbitron,sans-serif; letter-spacing:.12em; }
+  .brand span { color:var(--cyan); text-shadow:0 0 20px #4de7ff70; }
+  .tag { color:#8ca8c8; font-size:11px; letter-spacing:.2em; text-transform:uppercase; margin-top:7px; }
+  .status { display:flex; gap:10px; flex-wrap:wrap; justify-content:end; }
+  .pill { border:1px solid #28435d; border-radius:999px; background:#0b1728b9; padding:9px 13px; color:#a7c0dc; font-size:12px; letter-spacing:.06em; }
+  .pill strong { color:#f1f8ff; font-family:Orbitron,sans-serif; }
+  .frame { position:relative; border:1px solid #28455f; border-radius:18px; overflow:hidden; box-shadow:0 25px 80px #0008,0 0 36px #4de7ff12; background:#081324; }
+  canvas { display:block; width:100%; aspect-ratio:3/2; outline:none; }
+  .below { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-top:15px; }
+  .controls { color:#94abc5; font-size:13px; display:flex; gap:14px; flex-wrap:wrap; }
+  .key { color:#dceaff; background:#101e31; border:1px solid #334b68; border-radius:6px; padding:3px 7px; font-weight:700; font-size:11px; }
+  button { font:600 12px Inter,sans-serif; letter-spacing:.08em; text-transform:uppercase; color:#06121e; background:var(--cyan); border:0; border-radius:9px; padding:11px 15px; cursor:pointer; box-shadow:0 0 20px #4de7ff25; transition:transform .15s,filter .15s; }
+  button:hover { transform:translateY(-1px); filter:brightness(1.12); }
+  .hint { color:#647f9c; font-size:11px; margin-top:10px; text-align:center; }
+  @media(max-width:650px){.top{align-items:start;flex-direction:column}.status{justify-content:start}.below{align-items:start;flex-direction:column}.controls{gap:8px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="top">
+    <div><div class="brand">NEON <span>PONG</span></div><div class="tag">Classic arcade · reimagined</div></div>
+    <div class="status">
+      <div class="pill">LEVEL <strong id="level">1 / 3</strong></div>
+      <div class="pill">LIVES <strong id="lives">♥ ♥ ♥ ♥ ♥</strong></div>
+      <div class="pill">TIME <strong id="time">0s</strong></div>
+    </div>
+  </div>
+  <div class="frame"><canvas id="game" width="900" height="600" tabindex="0" aria-label="Pong game"></canvas></div>
+  <div class="below">
+    <div class="controls"><span><span class="key">W</span> / <span class="key">S</span> move</span><span><span class="key">↑</span> / <span class="key">↓</span> alternate controls</span><span><span class="key">ENTER</span> next level</span><span><span class="key">R</span> restart</span></div>
+    <button id="restart">Restart match</button>
+  </div>
+  <div class="hint">FIRST TO 5 POINTS · THE AI GETS FASTER EACH LEVEL · KEEP THE BALL IN PLAY</div>
+</div>
+<script>
+(() => {
+  // ---------- SETTINGS (mirrors the original Python game) ----------
+  const PLAYER_COLOR = '#4de7ff', PLAYER_SHAPE = 'square';
+  const PLAYER_SPEED = 4, BG = '#081324', COIN_COLOR = '#ffd166', TEXT = '#f4f8ff';
+  const LIVES = 5, SHOW_LIVES = true, TWO_PLAYERS = false, WIN_SCORE = 5;
+  const PADDLE_HEIGHT = 80, PADDLE_WIDTH = 12, OPP_COLOR = '#ff547a';
+  const AI_SPEED = 4, BALL_SPEED = 4, BALL_COLOR = '#ffd166', BALL_RADIUS = 10;
+  const BALL_SHAPE = 'circle', SPEED_UP = true, CENTRE_LINE = true;
+  const NUM_LEVELS = TWO_PLAYERS ? 1 : 3, SHOW_SCORE = true, SHOW_TIMER = true;
+  // ---------- SETUP ----------
+  const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const left = {x:20,y:0,w:PADDLE_WIDTH,h:PADDLE_HEIGHT};
+  const right = {x:W-20-PADDLE_WIDTH,y:0,w:PADDLE_WIDTH,h:PADDLE_HEIGHT};
+  let state='play', level=1, ballSpeed, aiSpeed, bx,by,vx,vy,myScore,oppScore,lives,elapsed,startTime;
+  let keys={}, lastFrame=0, pauseUntil=0;
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const center=(p)=>p.y+p.h/2;
+  const rect=(x,y,w,h)=>ctx.fillRect(x,y,w,h);
+  function serve(direction){
+    bx=W/2; by=H/2; vx=direction*ballSpeed; vy=(Math.random()*1.2-.6)*ballSpeed;
+  }
+  function startLevel(n){
+    level=n; ballSpeed=BALL_SPEED+(n-1)*.5; aiSpeed=AI_SPEED+(n-1)*.7;
+    left.h=Math.max(30,PADDLE_HEIGHT-6*(n-1)); right.h=PADDLE_HEIGHT;
+    left.y=right.y=H/2-left.h/2; myScore=oppScore=0; state='play'; elapsed=0;
+    startTime=performance.now(); serve(Math.random()<.5?-1:1); pauseUntil=performance.now()+500;
+  }
+  function newGame(){lives=LIVES;startLevel(1);}
+  function levelDone(){state=level<NUM_LEVELS?'next':'win';}
+  function update(dt){
+    elapsed=Math.floor((performance.now()-startTime)/1000);
+    const up=keys['w']||(!TWO_PLAYERS&&keys['ArrowUp']), down=keys['s']||(!TWO_PLAYERS&&keys['ArrowDown']);
+    left.y+=(Number(down)-Number(up))*PLAYER_SPEED*dt;
+    if(TWO_PLAYERS) right.y+=(Number(keys['ArrowDown'])-Number(keys['ArrowUp']))*PLAYER_SPEED*dt;
+    else if(center(right)<by-8) right.y+=Math.round(aiSpeed)*dt;
+    else if(center(right)>by+8) right.y-=Math.round(aiSpeed)*dt;
+    left.y=clamp(left.y,0,H-left.h); right.y=clamp(right.y,0,H-right.h);
+    const R=BALL_RADIUS; bx+=vx*dt; by+=vy*dt;
+    if(by-R<0){by=R;vy=Math.abs(vy);} if(by+R>H){by=H-R;vy=-Math.abs(vy);}
+    const ball={x:bx-R,y:by-R,w:2*R,h:2*R};
+    for(const [p,d] of [[left,1],[right,-1]]){
+      if(ball.x<p.x+p.w&&ball.x+ball.w>p.x&&ball.y<p.y+p.h&&ball.y+ball.h>p.y&&vx*d<0){
+        const hit=clamp((by-center(p))/(p.h/2),-1,1);
+        const speed=Math.hypot(vx,vy)+(SPEED_UP?.4:0);
+        vy=hit*speed*.75; vx=d*Math.sqrt(Math.max(0,speed**2-vy**2));
+        bx=d===1?p.x+p.w+R:p.x-R;
+        pauseUntil=performance.now()+80;
+      }
+    }
+    if(bx<0){oppScore++;if(!TWO_PLAYERS)lives--;serve(Math.random()<.5?-1:1);pauseUntil=performance.now()+450;}
+    else if(bx>W){myScore++;serve(Math.random()<.5?-1:1);pauseUntil=performance.now()+450;}
+    if(!TWO_PLAYERS&&lives<=0)state='lose';
+    else if(myScore>=WIN_SCORE)levelDone();
+    else if(oppScore>=WIN_SCORE)state='lose';
+  }
+  function glow(color,blur=18){ctx.shadowColor=color;ctx.shadowBlur=blur;}
+  function noGlow(){ctx.shadowBlur=0;}
+  function drawPaddle(p,color){
+    ctx.save();glow(color,20);ctx.fillStyle=color;
+    if(PLAYER_SHAPE==='circle'){ctx.beginPath();ctx.arc(p.x+p.w/2,p.y+p.w/2,p.w/2,0,Math.PI*2);ctx.fill();}
+    else rect(p.x,p.y,p.w,p.h);
+    noGlow();ctx.restore();
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // subtle background grid and vignette
+    ctx.fillStyle=BG;rect(0,0,W,H);
+    ctx.save();ctx.strokeStyle='#142a43';ctx.lineWidth=1;ctx.globalAlpha=.35;
+    for(let x=0;x<W;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<H;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    const v=ctx.createRadialGradient(W/2,H/2,120,W/2,H/2,560);v.addColorStop(0,'transparent');v.addColorStop(1,'#02061099');ctx.fillStyle=v;rect(0,0,W,H);ctx.restore();
+    if(CENTRE_LINE){ctx.save();ctx.fillStyle='#33516e';for(let y=0;y<H;y+=26)rect(W/2-2,y,4,13);ctx.restore();}
+    drawPaddle(left,PLAYER_COLOR);drawPaddle(right,OPP_COLOR);
+    ctx.save();ctx.fillStyle=BALL_COLOR;glow(BALL_COLOR,24);ctx.beginPath();ctx.arc(bx,by,BALL_RADIUS,0,Math.PI*2);ctx.fill();noGlow();ctx.restore();
+    if(SHOW_SCORE){
+      ctx.save();ctx.font='800 72px Orbitron, sans-serif';ctx.textAlign='center';ctx.fillStyle='#eaf5ff';ctx.shadowColor='#eaf5ff';ctx.shadowBlur=8;
+      ctx.fillText(myScore,W/2-85,92);ctx.fillText(oppScore,W/2+85,92);ctx.restore();
+    }
+    // decorative labels
+    ctx.save();ctx.font='600 11px Inter,sans-serif';ctx.fillStyle='#57718c';ctx.textAlign='center';ctx.fillText('YOU',left.x+left.w+30,H-25);ctx.fillText(TWO_PLAYERS?'PLAYER 2':'CPU',right.x-30,H-25);ctx.restore();
+    document.getElementById('level').textContent=`${level} / ${NUM_LEVELS}`;
+    document.getElementById('time').textContent=`${elapsed}s`;
+    document.getElementById('lives').textContent=SHOW_LIVES&&!TWO_PLAYERS?'♥ '.repeat(Math.max(0,lives)).trim():'—';
+    if(state!=='play')overlay();
+  }
+  function overlay(){
+    ctx.save();ctx.fillStyle='#020714b8';rect(0,0,W,H);
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    const title=state==='next'?`LEVEL ${level} COMPLETE`:state==='win'?'YOU BEAT THE GAME!':state==='lose'?'GAME OVER':TWO_PLAYERS?(state==='win'?'LEFT PLAYER WINS!':'RIGHT PLAYER WINS!'):'';
+    ctx.font='800 36px Orbitron,sans-serif';ctx.fillStyle='#f4f8ff';ctx.shadowColor=state==='win'?'#4de7ff':'#ff547a';ctx.shadowBlur=18;ctx.fillText(title,W/2,H/2-30);
+    ctx.shadowBlur=0;ctx.font='500 16px Inter,sans-serif';ctx.fillStyle='#b5c9df';
+    const sub=state==='next'?'Press ENTER to continue':state==='win'?'Press R to play again':'Press R to try again';
+    ctx.fillText(sub,W/2,H/2+26);
+    if(state==='next'||state==='win')ctx.fillText(state==='next'?`Level ${level+1} · AI speed increased`:'MATCH COMPLETE',W/2,H/2+62);
+    ctx.restore();
+  }
+  function frame(now){
+    const dt=Math.min((now-lastFrame)/16.6667,2.4);lastFrame=now;
+    if(state==='play'&&now>pauseUntil)update(dt);
+    draw();requestAnimationFrame(frame);
+  }
+  window.addEventListener('keydown',e=>{
+    if(['ArrowUp','ArrowDown',' ','Enter'].includes(e.key))e.preventDefault();
+    keys[e.key.toLowerCase()==='w'?'w':e.key.toLowerCase()==='s'?'s':e.key]=true;
+    if(e.key.toLowerCase()==='r'&&(state==='win'||state==='lose'))newGame();
+    if((e.key==='Enter'||e.key===' ')&&state==='next')startLevel(level+1);
+  });
+  window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()==='w'?'w':e.key.toLowerCase()==='s'?'s':e.key]=false;});
+  document.getElementById('restart').addEventListener('click',newGame);
+  newGame();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

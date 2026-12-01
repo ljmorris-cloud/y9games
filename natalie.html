@@ -1,308 +1,212 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oh My Gosh — Quiz Game</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oh My Gosh its a quiz game</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
-:root{
- --ink:#18152d;--muted:#6c6588;--paper:#fffef8;--lav:#c7b8ff;--purple:#6b45ff;
- --purple-dark:#4020c5;--pink:#ff4f9a;--mint:#00dfb2;--yellow:#ffe15a;
- --line:#211c47;--shadow:0 12px 0 #211c47,0 24px 45px #211c4730;
-}
+:root{--stage:#7a6f86;--red:#dc3338;--red2:#b82329;--cream:#fdf9f2;--gold:#f6d36b;--ink:#2b1d4d;--good:#bfe8b4;--bad:#f5b9b6;
+color-scheme:light;box-sizing:border-box}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;color:var(--ink);font-family:Fredoka,system-ui,sans-serif;
- background:#ffe15a;background-image:radial-gradient(#18152d 1.6px,transparent 1.6px);background-size:19px 19px}
-button,input{font:inherit}button{cursor:pointer}
-#app{min-height:100vh;display:flex;flex-direction:column}
-header{width:min(1100px,92vw);margin:0 auto;padding:20px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:.02em;font-size:18px}
-.logo{width:46px;height:46px;border-radius:15px;background:var(--pink);display:grid;place-items:center;color:white;font-size:25px;border:3px solid var(--ink);box-shadow:3px 4px 0 var(--ink);transform:rotate(-7deg)}
-.brand small{display:block;color:#4c426c;font:700 10px 'Space Mono',monospace;letter-spacing:.1em;margin-top:3px}
-.best{background:var(--mint);border:3px solid var(--ink);border-radius:13px;padding:9px 13px;color:var(--ink);font:700 11px 'Space Mono',monospace;box-shadow:3px 4px 0 var(--ink);transform:rotate(2deg)}
-main{width:min(900px,92vw);margin:auto;flex:1;display:flex;align-items:center;padding:22px 0 46px}
-.screen{width:100%;animation:pop .35s cubic-bezier(.2,1.5,.5,1)}
-@keyframes pop{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
-.card{background:var(--paper);border:4px solid var(--ink);border-radius:30px;padding:clamp(22px,5vw,46px);box-shadow:var(--shadow);position:relative;overflow:hidden}
-.card:before{content:"";position:absolute;top:0;left:0;width:100%;height:12px;background:repeating-linear-gradient(135deg,var(--pink) 0 14px,var(--purple) 14px 28px,var(--mint) 28px 42px,var(--yellow) 42px 56px)}
-.kicker{text-transform:uppercase;letter-spacing:.12em;font:700 12px 'Space Mono',monospace;color:var(--purple);text-align:center}
-h1,h2{font-family:Fredoka,sans-serif}
-h1{font-size:clamp(46px,9vw,88px);line-height:.91;text-align:center;margin:16px 0 12px;letter-spacing:-.05em;text-shadow:4px 4px 0 var(--mint)}
-h1 span{color:var(--purple)}
-.intro{text-align:center;color:var(--muted);font-size:18px;line-height:1.55;max-width:620px;margin:0 auto}
-.sparkles{font-size:29px;letter-spacing:13px;text-align:center;margin:12px 0 18px;color:var(--pink);animation:wobble 2s ease-in-out infinite}
-@keyframes wobble{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
-.instructions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:27px 0}
-.instruction{border:3px solid var(--ink);border-radius:18px;padding:15px 12px;background:var(--lav);text-align:center;box-shadow:4px 4px 0 var(--ink);transition:.2s;transform:rotate(-1deg)}
-.instruction:nth-child(2){background:#ffb6d6;transform:rotate(1deg)}
-.instruction:nth-child(3){background:var(--mint);transform:rotate(-1deg)}
-.instruction:hover{transform:rotate(0) translateY(-5px)}
-.instruction b{display:block;font-size:17px;margin:7px 0 4px}
-.instruction small{font-size:13px;line-height:1.4;color:#4c426c}
-.emoji{font-size:29px}
-.primary,.secondary{border:3px solid var(--ink);border-radius:15px;padding:14px 23px;font-weight:700;transition:.15s;font-size:16px}
-.primary{background:var(--purple);color:white;box-shadow:0 5px 0 var(--ink),0 8px 18px #6b45ff30}
-.primary:hover{transform:translateY(-3px) rotate(-1deg);filter:brightness(1.1)}
-.primary:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
-.secondary{background:var(--yellow);color:var(--ink);box-shadow:3px 4px 0 var(--ink)}
-.button-row{display:flex;justify-content:center;gap:11px;flex-wrap:wrap;margin-top:24px}
-.progress-wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;font:700 11px 'Space Mono',monospace;color:var(--ink);letter-spacing:.04em;text-transform:uppercase}
-.progress{height:16px;background:#e4ddff;border:3px solid var(--ink);border-radius:20px;overflow:hidden;margin-bottom:27px}
-.progress span{height:100%;display:block;background:repeating-linear-gradient(90deg,var(--pink) 0 18px,var(--yellow) 18px 36px,var(--mint) 36px 54px);border-radius:20px;transition:width .3s}
-.question-number{font:700 12px 'Space Mono',monospace;color:var(--purple);letter-spacing:.12em;text-transform:uppercase;text-align:center}
-.question{font:bold clamp(27px,5.5vw,43px)/1.16 Fredoka,sans-serif;text-align:center;color:var(--ink);margin:18px auto 26px;max-width:720px}
-.answer-label{display:block;font:700 11px 'Space Mono',monospace;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
-.answer-input{width:100%;border:3px solid var(--ink);border-radius:15px;padding:16px 17px;font-size:20px;color:var(--ink);background:#fff;outline:none;transition:.2s;box-shadow:3px 4px 0 #d8d0ef}
-.answer-input:focus{border-color:var(--purple);box-shadow:0 0 0 4px #6b45ff20,4px 5px 0 var(--ink)}
-.answer-input::placeholder{color:#b3aacd}
-.feedback{border-radius:14px;padding:14px 16px;margin-top:16px;font-size:15px;line-height:1.5;display:none;border:3px solid var(--ink);box-shadow:3px 4px 0 var(--ink)}
-.feedback.good{display:block;background:var(--mint);color:var(--ink)}
-.feedback.bad{display:block;background:#ffb6d6;color:var(--ink)}
-.feedback strong{display:block;margin-bottom:3px;font-size:17px}
-.scoreline{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px}
-.tag{border:2px solid var(--ink);border-radius:99px;padding:8px 13px;background:var(--yellow);color:var(--ink);font:700 11px 'Space Mono',monospace}
-.result-icon{font-size:72px;text-align:center;margin:8px 0;animation:wobble 2s ease-in-out infinite}
-.score{font:bold clamp(52px,9vw,78px) Fredoka;color:var(--purple);text-align:center;margin:12px 0;text-shadow:3px 3px 0 var(--mint)}
-.percent{text-align:center;color:var(--muted);font-weight:800;font-size:17px}
-.result-message{text-align:center;font:700 28px Fredoka;color:var(--ink);margin:14px 0}
-.summary{margin:24px auto 0;max-width:460px;background:#eee9ff;border:3px solid var(--ink);border-radius:17px;padding:17px 20px;box-shadow:4px 4px 0 var(--ink)}
-.summary div{display:flex;justify-content:space-between;gap:15px;padding:7px 0;color:var(--muted);font-size:15px}
-.summary b{color:var(--ink);text-align:right}
-footer{text-align:center;color:#554878;font:700 10px 'Space Mono',monospace;letter-spacing:.08em;padding:0 15px 20px}
-@media(max-width:560px){
- .instructions{grid-template-columns:1fr;gap:8px}
- .instruction{display:flex;align-items:center;text-align:left;gap:12px;padding:11px 14px;transform:none!important}
- .instruction .emoji{width:34px;text-align:center}.instruction b{margin:0 0 2px}
- .card{border-radius:22px}.best{font-size:9px;padding:8px 10px}
-}
+html,body{margin:0;min-height:100%;background:var(--stage);color:var(--ink);font-family:'Patrick Hand','Comic Sans MS',cursive,sans-serif}
+body{min-height:100vh;position:relative;overflow-x:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.curtain{position:fixed;top:0;height:100%;width:50%;z-index:0;pointer-events:none;
+ background:repeating-linear-gradient(97deg,var(--red) 0 38px,var(--red2) 39px 41px,var(--red) 42px 70px)}
+.curtain.l{left:0;clip-path:polygon(0 0,44% 0,36% 18%,18% 38%,6% 52%,10% 74%,18% 100%,0 100%)}
+.curtain.r{right:0;transform:scaleX(-1);clip-path:polygon(0 0,44% 0,36% 18%,18% 38%,6% 52%,10% 74%,18% 100%,0 100%)}
+.tie{position:fixed;top:52%;width:6vw;height:16px;background:var(--gold);z-index:1;pointer-events:none}
+.tie.l{left:0}.tie.r{right:0}
+main{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:96px 16px 220px;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
+.card{background:var(--cream);border:6px solid var(--gold);border-radius:6px;padding:16px 20px;font-size:clamp(20px,4.4vw,30px);line-height:1.25;box-shadow:0 4px 0 #0002}
+.qcard{width:100%;padding:26px 20px;font-size:clamp(22px,5vw,36px)}
+.answers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%}
+.ans{font:inherit;color:var(--ink);cursor:pointer;min-height:110px;display:flex;align-items:center;justify-content:center;word-break:break-word;font-size:clamp(18px,3.8vw,28px)}
+.ans:hover:not(:disabled),.ans:focus-visible{transform:translateY(-4px);outline:none;border-color:#ffe59a;background:#fff}
+.ans:disabled{cursor:default}
+.ans.right{background:var(--good)}.ans.wrong{background:var(--bad)}
+.meta{display:flex;gap:16px;justify-content:center;color:#fff;font-size:20px;text-shadow:0 2px 0 #0006}
+.msg{min-height:70px;font-size:clamp(18px,4vw,26px);color:#fff;text-shadow:0 2px 0 #0007;max-width:520px}
+.msg small{display:block;font-size:.8em;opacity:.95}
+.hint{color:#fff;font-size:18px;text-shadow:0 2px 0 #0007}
+.btn{font:inherit;color:var(--ink);cursor:pointer;font-size:clamp(22px,5vw,32px);padding:14px 34px}
+.btn:hover,.btn:focus-visible{background:#fff;outline:none;border-color:#ffe59a}
+.row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+#menuBtn{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:20;width:70px;height:70px;border-radius:50%;background:var(--cream);border:4px solid var(--ink);display:grid;place-content:center;gap:7px;cursor:pointer;padding:0}
+#menuBtn i{display:block;width:40px;height:5px;background:var(--ink);border-radius:3px}
+#menuBtn:focus-visible{outline:4px solid var(--gold)}
+#menuTip{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:88px;z-index:19;font-size:15px;color:#fff;text-shadow:0 1px 0 #0008;line-height:1}
+#menu{position:fixed;inset:0;z-index:30;background:#000a;display:none;align-items:center;justify-content:center;padding:16px}
+#menu.open{display:flex}
+#menu .card{max-width:420px;width:100%;display:grid;gap:12px;font-size:22px;text-align:left}
+#menu ul{margin:0;padding-left:22px}
+#menu .btn{font-size:22px;padding:10px 18px;text-align:center}
+#vol{position:fixed;right:0;bottom:0;width:clamp(120px,22vw,210px);z-index:5;overflow:visible}
+#vol .arm,#vol .head{transition:transform .25s;transform-box:view-box}
+#vol .armL{transform-origin:90px 112px}#vol .armR{transform-origin:112px 112px}#vol .head{transform-origin:100px 96px}
+#vol.sad .armL{transform:rotate(100deg)}#vol.sad .armR{transform:rotate(-70deg)}#vol.sad .head{transform:rotate(14deg)}
+#vol.happy{animation:hop .5s 3}
+@keyframes hop{50%{transform:translateY(-14px)}}
+#vol .m-sad{display:none}#vol.sad .m-sad{display:block}#vol.sad .m-happy{display:none}
+#bigbtn{cursor:pointer}#bigbtn:focus-visible .dome{stroke:#fff;stroke-width:3}
+#vol.ready .dome{animation:pulse .8s infinite alternate}
+@keyframes pulse{from{fill:#e0453f}to{fill:#ff8a80}}
+@media(max-width:640px){.answers{grid-template-columns:1fr}.ans{min-height:70px}main{padding-top:100px}.curtain{opacity:.9}}
+@media(prefers-reduced-motion:reduce){#vol.happy,#vol.ready .dome{animation:none}#vol .arm,#vol .head{transition:none}.ans{transition:none}}
+.sr{position:absolute;left:-9999px}
 </style>
 </head>
 <body>
-<div id="app">
-<header>
- <div class="brand"><div class="logo">✦</div><div>BRAIN<span style="color:#6b45ff">POP!</span><small>YEAR 9 · DIGITAL TECHNOLOGIES</small></div></div>
- <div class="best" id="bestBadge">BEST THIS GAME: 0 / 7</div>
-</header>
-<main id="main"></main>
-<footer>THINK FAST · HAVE FUN · LEARN STUFF</footer>
-</div>
-<script>
-// =================================
-// BLOCK A: Settings
-// =================================
+<div class="curtain l"></div><div class="curtain r"></div><div class="tie l"></div><div class="tie r"></div>
+<button id="menuBtn" aria-label="Menu / Exit"><i></i><i></i><i></i></button>
+<div id="menuTip">&larr; menu / exit</div>
 
-// STUDENT TASK 1: Change these variables to make the game your own.
+<div id="menu" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="card">
+    <b>Menu</b>
+    <ul id="menuInstr"></ul>
+    <button class="card btn" id="mResume">Back to the quiz</button>
+    <button class="card btn" id="mRestart">Restart</button>
+    <button class="card btn" id="mExit">Exit</button>
+  </div>
+</div>
+
+<main id="app" aria-live="polite"></main>
+
+<svg id="vol" viewBox="0 0 200 300" aria-label="The volunteer">
+  <g class="head"><circle cx="100" cy="60" r="34" fill="#fff" stroke="#2b1d4d" stroke-width="4"/>
+    <circle cx="88" cy="54" r="3.5" fill="#2b1d4d"/><circle cx="112" cy="54" r="3.5" fill="#2b1d4d"/>
+    <path class="m-happy" d="M84 70Q100 92 116 70Z" fill="#2b1d4d"/>
+    <path class="m-sad" d="M86 80Q100 66 114 80" fill="none" stroke="#2b1d4d" stroke-width="4" stroke-linecap="round"/></g>
+  <rect x="86" y="92" width="28" height="100" rx="14" fill="#fff" stroke="#2b1d4d" stroke-width="4"/>
+  <g class="arm armL"><path d="M90 112L50 86" stroke="#2b1d4d" stroke-width="18" stroke-linecap="round"/><path d="M90 112L50 86" stroke="#fff" stroke-width="10" stroke-linecap="round"/><circle cx="44" cy="80" r="13" fill="#fff" stroke="#2b1d4d" stroke-width="4"/></g>
+  <g class="arm armR"><path d="M112 112L150 134" stroke="#2b1d4d" stroke-width="18" stroke-linecap="round"/><path d="M112 112L150 134" stroke="#fff" stroke-width="10" stroke-linecap="round"/><circle cx="156" cy="138" r="11" fill="#fff" stroke="#2b1d4d" stroke-width="4"/></g>
+  <polygon points="36,196 164,196 176,298 24,298" fill="#7b4a22" stroke="#2b1d4d" stroke-width="3"/>
+  <rect x="30" y="190" width="140" height="14" rx="3" fill="#94602e" stroke="#2b1d4d" stroke-width="3"/>
+  <rect x="58" y="226" width="84" height="20" rx="3" fill="#d9a441"/><text x="100" y="241" text-anchor="middle" font-size="12" font-weight="700" fill="#5a2d0c" font-family="sans-serif">VOLUNTEER</text>
+  <g id="bigbtn" role="button" tabindex="0" aria-label="Big red button: next"><ellipse cx="100" cy="188" rx="26" ry="9" fill="#8a1c1c"/><ellipse class="dome" cx="100" cy="180" rx="18" ry="10" fill="#e0453f" stroke="#8a1c1c" stroke-width="2"/></g>
+</svg>
+
+<script>
+// ===== SETTINGS (from the student's BLOCK A) =====
 const GAME_TITLE = "Oh My Gosh its a quiz game";
 const CORRECT_MESSAGE = "Correct!";
-const INCORRECT_MESSAGE = "'sad trombone noises' wrong answer";
+const INCORRECT_MESSAGE = "*sad trombone noises* wrong answer";
 const GOODBYE_MESSAGE = "Thanks for playing!";
-
 const INSTRUCTIONS = [
-    "Welcome to the quiz, voluntary participant!",
-    "Answer each question.",
-    "Your score will be shown at the end.",
+  "Welcome to the quiz, voluntary participant!",
+  "Answer each question.",
+  "Your score will be shown at the end."
+];
+// Each question has the correct answer plus two wrong cards to pick from (like the Answer 1/2/3 mockup).
+const QUESTIONS = [
+  {q:"What game is made entirely of a 3-D shape where you Excavate and create?", a:"Minecraft", wrong:["Terraria","Roblox"]},
+  {q:"What disease do you get if you stay in the cold for too long?", a:"Hypothermia", wrong:["Hyperthermia","Tonsillitis"]},
+  {q:"What number is often treated as a 'universal number' in folk lore?", a:"9", wrong:["7","13"]},
+  {q:"Which is the largest butterfly in the world?", a:"Queen Alexandra's birdwing", wrong:["Monarch","Blue morpho"]},
+  {q:"What is the fear of spiders called?", a:"Arachnophobia", wrong:["Claustrophobia","Acrophobia"]},
+  {q:"What is the name of an aquatic salamander native to Mexico?", a:"Axolotl", wrong:["Iguana","Platypus"]},
+  {q:"What hex code is the colour blue?", a:"#0000ff", wrong:["#ff0000","#00ff00"]}
 ];
 
-// Each question needs an answer in the SAME position in the answers list.
-// Answers are written in lowercase because the program uses .toLowerCase().
-const questions = [
-    "What game is made entirely of a 3-D shape where you Excavate and create?",
-    "what disease do you get if you stay in the cold for too long",
-    "What number is often treated as a 'universal number' in folk lore?",
-    "Which is the largest butterfly in the world?",
-    "What is the fear of spiders called?",
-    "What is the name of an aquatic salamander native to Mexico?",
-    "What hex code is the colour blue?",
-];
-
-const answers = [
-    "minecraft",
-    "hypothermia",
-    "9",
-    "queen alexandra's birdwing",
-    "arachnophobia",
-    "axolotl",
-    "#0000ff"
-];
-
-// =================================
-// BLOCK B: Functions
-// =================================
-
-let score = 0;
-let maxScore = questions.length;
-let questionOrder = [];
-let currentPosition = 0;
-let bestScore = 0;
-let answered = false;
-
-const main = document.getElementById("main");
-const bestBadge = document.getElementById("bestBadge");
-
-function updateBest() {
-    bestBadge.textContent = "BEST THIS GAME: " + bestScore + " / " + maxScore;
+// ===== SOUNDS =====
+let ac;
+function note(f, t, d, type, v, cut, slideTo){
+  const o=ac.createOscillator(), g=ac.createGain(), fl=ac.createBiquadFilter(), T=ac.currentTime+t;
+  o.type=type; o.frequency.setValueAtTime(f,T); if(slideTo) o.frequency.linearRampToValueAtTime(slideTo,T+d);
+  fl.type="lowpass"; fl.frequency.value=cut;
+  g.gain.setValueAtTime(.0001,T); g.gain.exponentialRampToValueAtTime(v,T+.04); g.gain.exponentialRampToValueAtTime(.0001,T+d);
+  o.connect(fl); fl.connect(g); g.connect(ac.destination); o.start(T); o.stop(T+d+.05);
+}
+function sound(good){
+  try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    if(good){ [[660,0],[880,.12],[1320,.24]].forEach(([f,t])=>note(f,t,.3,"triangle",.2,4000)); }
+    else { note(233,0,.4,"sawtooth",.22,900); note(220,.4,.4,"sawtooth",.22,900); note(208,.8,.4,"sawtooth",.22,900); note(196,1.2,1,"sawtooth",.22,900,150); }
+  }catch(e){}
 }
 
-function display_instructions() {
-    main.innerHTML = `
-    <section class="screen card">
-      <div class="kicker">★ ready for a brain pop? ★</div>
-      <div class="sparkles">✦ ✧ ★ ✧ ✦</div>
-      <h1 id="gameTitle"></h1>
-      <p class="intro">Seven questions. Big brain energy. See how many you can get right!</p>
-      <div class="instructions">
-        <div class="instruction"><span class="emoji">🧠</span><div><b>Read carefully</b><small>Take your time with each question.</small></div></div>
-        <div class="instruction"><span class="emoji">✍️</span><div><b>Type your answer</b><small>Answers are not case-sensitive.</small></div></div>
-        <div class="instruction"><span class="emoji">⭐</span><div><b>See your score</b><small>Your result appears at the end.</small></div></div>
-      </div>
-      <p class="intro" id="instructionsText"></p>
-      <div class="button-row"><button class="primary" id="startButton">LET'S PLAY →</button></div>
-    </section>`;
-    document.getElementById("gameTitle").textContent = GAME_TITLE;
-    document.getElementById("instructionsText").textContent = INSTRUCTIONS.join(" · ");
-    document.getElementById("startButton").addEventListener("click", play_quiz);
+// ===== STATE & HELPERS =====
+const app = document.getElementById("app"), vol = document.getElementById("vol"), menu = document.getElementById("menu");
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const esc = t => String(t).replace(/[&<>"]/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+let S = {score:0, pos:0, order:[], answered:false};
+let nextAction = null;
+
+function mood(m){ vol.classList.remove("happy","sad"); void vol.getBoundingClientRect(); if(m) vol.classList.add(m); }
+function setReady(fn){ nextAction = fn; vol.classList.toggle("ready", !!fn); }
+function pressButton(){ if(nextAction){ const f=nextAction; setReady(null); mood(null); f(); } }
+const bb = document.getElementById("bigbtn");
+bb.onclick = pressButton;
+bb.onkeydown = e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pressButton(); } };
+
+// ===== SCREENS =====
+function title(){
+  setReady(null); mood(null);
+  app.innerHTML = `<div class="card qcard">${esc(GAME_TITLE)}</div>
+    <div class="card">${INSTRUCTIONS.map(esc).join("<br>")}</div>
+    <button class="card btn" id="start">Start</button>`;
+  document.getElementById("start").onclick = startQuiz;
 }
 
-function ask_question(question_number, position) {
-    answered = false;
-    const progress = position / maxScore * 100;
-    main.innerHTML = `
-    <section class="screen card">
-      <div class="progress-wrap"><span>YOUR QUIZ</span><span>QUESTION ${position + 1} OF ${maxScore}</span></div>
-      <div class="progress"><span style="width:${progress}%"></span></div>
-      <div class="question-number">QUESTION ${position + 1}</div>
-      <div class="question" id="questionText"></div>
-      <form id="answerForm">
-        <label class="answer-label" for="answerInput">Your answer</label>
-        <input class="answer-input" id="answerInput" type="text" placeholder="Type your answer here…" autocomplete="off" required>
-        <div class="feedback" id="feedback" aria-live="polite"></div>
-        <div class="button-row"><button class="primary" id="submitButton" type="submit">CHECK ANSWER</button></div>
-      </form>
-      <div class="scoreline"><span class="tag">SCORE: ${score}</span><span class="tag">RANDOM QUESTION ORDER</span></div>
-    </section>`;
-    document.getElementById("questionText").textContent = questions[question_number];
-    const input = document.getElementById("answerInput");
-    input.focus();
-    document.getElementById("answerForm").addEventListener("submit", function(event) {
-        event.preventDefault();
-        check_answer(input.value, answers[question_number], question_number);
-    });
+function startQuiz(){
+  S = {score:0, pos:0, order:shuffle(QUESTIONS.map((_,i)=>i)), answered:false};
+  question();
 }
 
-function check_answer(player_answer, correct_answer, question_number) {
-    if (answered) return;
-    const feedback = document.getElementById("feedback");
-    const button = document.getElementById("submitButton");
-    const correct = player_answer.toLowerCase().trim() === correct_answer;
-    answered = true;
-    document.getElementById("answerInput").disabled = true;
-
-    if (correct) {
-        feedback.className = "feedback good";
-        feedback.innerHTML = `<strong>✨ ${escapeHTML(CORRECT_MESSAGE)}</strong>Lovely work!`;
-        score = score + 1;
-    } else {
-        feedback.className = "feedback bad";
-        feedback.innerHTML = `<strong>${escapeHTML(INCORRECT_MESSAGE)}</strong>The correct answer was: <b>${escapeHTML(correct_answer)}</b>`;
-    }
-
-    button.textContent = currentPosition + 1 < maxScore ? "NEXT QUESTION →" : "SEE MY RESULTS →";
-    button.type = "button";
-    button.addEventListener("click", advance_question, {once:true});
+function question(){
+  const Q = QUESTIONS[S.order[S.pos]];
+  const opts = shuffle([Q.a, ...Q.wrong]);
+  S.answered = false;
+  app.innerHTML = `<div class="meta"><span>Question ${S.pos+1} of ${QUESTIONS.length}</span><span>Score: <span id="sc">${S.score}</span></span></div>
+    <div class="card qcard">${esc(Q.q)}</div>
+    <div class="answers">${opts.map(o=>`<button class="card ans" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+    <div class="msg" id="msg"></div>
+    <div class="hint" id="hint"></div>`;
+  const btns = [...document.querySelectorAll(".ans")];
+  btns.forEach(b => b.onclick = () => {
+    if(S.answered) return; S.answered = true;
+    const ok = b.dataset.o === Q.a;
+    btns.forEach(x => { x.disabled = true; if(x.dataset.o === Q.a) x.classList.add("right"); });
+    if(!ok) b.classList.add("wrong");
+    if(ok) S.score++;
+    document.getElementById("sc").textContent = S.score;
+    document.getElementById("msg").innerHTML = ok ? esc(CORRECT_MESSAGE) : `${esc(INCORRECT_MESSAGE)}<small>The correct answer was: ${esc(Q.a)}</small>`;
+    document.getElementById("hint").textContent = S.pos+1 < QUESTIONS.length ? "Press the red button for the next question!" : "Press the red button to see your score!";
+    sound(ok); mood(ok ? "happy" : "sad");
+    setReady(() => { S.pos++; S.pos < QUESTIONS.length ? question() : results(); });
+  });
 }
 
-function advance_question() {
-    currentPosition = currentPosition + 1;
-    if (currentPosition < maxScore) {
-        ask_question(questionOrder[currentPosition], currentPosition);
-    } else {
-        display_result(score, maxScore);
-    }
+function results(){
+  const max = QUESTIONS.length, pct = Math.round(S.score/max*100);
+  const msg = pct===100 ? "Wow, im surprised you actually knew all that" : pct>=60 ? "Great job, you got majority right!" : "Welp";
+  mood(pct>=60 ? "happy" : "sad");
+  app.innerHTML = `<div class="card qcard">Quiz finished!</div>
+    <div class="card">Your score: ${S.score} out of ${max}<br>That is ${pct} percent.</div>
+    <div class="msg">${esc(msg)}</div>
+    <div class="row"><button class="card btn" id="again">Play again</button><button class="card btn" id="bye">Exit</button></div>`;
+  document.getElementById("again").onclick = () => { mood(null); startQuiz(); };
+  document.getElementById("bye").onclick = goodbye;
 }
 
-function display_result(score, max_score) {
-    const percentage = Math.round(score / max_score * 100);
-    let message = "";
-    let emoji = "";
-    if (percentage === 100) {
-        message = "Wow, im surprised you actually knew all that";
-        emoji = "🏆";
-    } else if (percentage >= 60) {
-        message = "Great job, you got majority right!";
-        emoji = "🌈";
-    } else {
-        message = "Welp";
-        emoji = "🌱";
-    }
-    if (score > bestScore) bestScore = score;
-    updateBest();
-
-    main.innerHTML = `
-    <section class="screen card">
-      <div class="kicker">★ round complete ★</div>
-      <div class="result-icon">${emoji}</div>
-      <h2 class="result-message">Quiz finished!</h2>
-      <div class="score">${score} <span style="font-size:25px;color:#aaa2bd">/ ${max_score}</span></div>
-      <p class="percent">${percentage} percent</p>
-      <p class="result-message">${escapeHTML(message)}</p>
-      <div class="summary">
-        <div><span>Correct answers</span><b>${score}</b></div>
-        <div><span>Incorrect answers</span><b>${max_score - score}</b></div>
-        <div><span>Total questions</span><b>${max_score}</b></div>
-        <div><span>Best score</span><b>${bestScore} / ${max_score}</b></div>
-      </div>
-      <div class="button-row">
-        <button class="primary" id="playAgain">PLAY AGAIN ↻</button>
-        <button class="secondary" id="finishButton">FINISH</button>
-      </div>
-    </section>`;
-    document.getElementById("playAgain").addEventListener("click", play_quiz);
-    document.getElementById("finishButton").addEventListener("click", show_goodbye);
+function goodbye(){
+  setReady(null); mood("happy");
+  app.innerHTML = `<div class="card qcard">${esc(GOODBYE_MESSAGE)}</div><button class="card btn" id="back">Play again</button>`;
+  document.getElementById("back").onclick = () => { mood(null); title(); };
 }
 
-// =================================
-// BLOCK C: play_quiz()
-// =================================
+// ===== MENU / EXIT (top-left hamburger from the mockup) =====
+document.getElementById("menuInstr").innerHTML = INSTRUCTIONS.map(l=>`<li>${esc(l)}</li>`).join("");
+const openMenu = () => { menu.classList.add("open"); document.getElementById("mResume").focus(); };
+const closeMenu = () => menu.classList.remove("open");
+document.getElementById("menuBtn").onclick = openMenu;
+document.getElementById("mResume").onclick = closeMenu;
+document.getElementById("mRestart").onclick = () => { closeMenu(); mood(null); setReady(null); startQuiz(); };
+document.getElementById("mExit").onclick = () => { closeMenu(); goodbye(); };
+menu.onclick = e => { if(e.target === menu) closeMenu(); };
+document.addEventListener("keydown", e => { if(e.key==="Escape") closeMenu(); });
 
-function play_quiz() {
-    score = 0;
-    maxScore = questions.length;
-    currentPosition = 0;
-
-    // Make a list of question numbers, then shuffle it so the order is random.
-    questionOrder = Array.from({length: maxScore}, (_, index) => index);
-    for (let i = questionOrder.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [questionOrder[i], questionOrder[j]] = [questionOrder[j], questionOrder[i]];
-    }
-
-    // Ask every question, one at a time.
-    ask_question(questionOrder[currentPosition], currentPosition);
-}
-
-function show_goodbye() {
-    main.innerHTML = `
-    <section class="screen card">
-      <div class="kicker">★ game over (for now) ★</div>
-      <div class="result-icon">💜</div>
-      <h2 class="result-message" id="goodbyeMessage"></h2>
-      <p class="intro">Your best score this session was ${bestScore} out of ${maxScore}.</p>
-      <div class="button-row"><button class="primary" id="backToStart">BACK TO START</button></div>
-    </section>`;
-    document.getElementById("goodbyeMessage").textContent = GOODBYE_MESSAGE;
-    document.getElementById("backToStart").addEventListener("click", display_instructions);
-}
-
-function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
-        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-    }[char]));
-}
-
-// Start the game.
-updateBest();
-display_instructions();
+title();
 </script>
 </body>
 </html>
